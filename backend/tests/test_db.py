@@ -14,14 +14,14 @@ def test_tests_never_see_the_real_database_url():
 
 
 @pytest.mark.parametrize("raw", [
-    "postgresql+psycopg://u:pw@host/db?sslmode=require&channel_binding=require",
-    "postgresql://u:pw@host/db?sslmode=require&channel_binding=require",
-    "postgres://u:pw@host/db?sslmode=require&channel_binding=require",
+    "postgresql+psycopg://u:pw@ep-x.aws.neon.tech/db?sslmode=require&channel_binding=require",
+    "postgresql://u:pw@ep-x.aws.neon.tech/db?sslmode=require&channel_binding=require",
+    "postgres://u:pw@ep-x.aws.neon.tech/db?sslmode=require&channel_binding=require",
 ])
 def test_both_url_forms_are_built_from_one_database_url(raw):
     sqlalchemy_url, conninfo = database_urls(raw)
-    assert sqlalchemy_url == "postgresql+psycopg://u:pw@host/db?sslmode=require&channel_binding=require"
-    assert conninfo == "postgresql://u:pw@host/db?sslmode=require&channel_binding=require"
+    assert sqlalchemy_url == "postgresql+psycopg://u:pw@ep-x.aws.neon.tech/db?sslmode=require&channel_binding=require"
+    assert conninfo == "postgresql://u:pw@ep-x.aws.neon.tech/db?sslmode=require&channel_binding=require"
 
 
 @pytest.mark.parametrize("raw", ["", "mysql://u:s3cret-pw@host/db", "s3cret-pw"])
@@ -105,3 +105,11 @@ def test_delete_session_removes_everything_under_it(store):
     store.delete_session(store.goal(goal)["session_id"])
     for name in ("sessions", "goals", "tasks", "attempts", "approvals", "events"):
         assert store.rows(name) == [], name
+
+
+@pytest.mark.parametrize("raw", ["postgresql+psycopg://user:password@host/dbname?sslmode=require",
+                                 "postgresql://u:s3cret-pw@myproject/db"])
+def test_the_example_placeholder_url_is_named_clearly(raw):
+    with pytest.raises(ValueError, match="example value") as err:
+        database_urls(raw)
+    assert "s3cret-pw" not in str(err.value) and "myproject" not in str(err.value)

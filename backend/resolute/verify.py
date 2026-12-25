@@ -173,6 +173,24 @@ def _read_price(text: str) -> Decimal | None:
     return values.pop() if len(values) == 1 else None
 
 
+def _shown_ok(shown: list[dict], everything: list[dict], target: Decimal) -> tuple[bool, str]:
+    """At most 8; within budget (closest first) before over budget (closest first); at most 3
+    per page when other pages have results; nothing better left out."""
+    prices = [Decimal(o["price"]) for o in shown]
+    within = [p for p in prices if p <= target]
+    over = [p for p in prices if p > target]
+    in_order = (prices == within + over and within == sorted(within, reverse=True)
+                and over == sorted(over))
+    pages = [o["url"] for o in shown]
+    many = len({o["url"] for o in everything}) > 1
+    per_page_ok = not many or all(pages.count(u) <= 3 for u in set(pages))
+    if len(shown) < min(8, len(everything)):  # a page with room left must not hide a result
+        left = [o for o in everything if o not in shown and (not many or pages.count(o["url"]) < 3)]
+        per_page_ok = per_page_ok and not left
+    return (len(shown) <= 8 and in_order and per_page_ok,
+            f"{len(shown)} shown: {[str(p) for p in prices]}; pages {sorted(set(pages))}")
+
+
 def check_search_prices(output: dict) -> list[CheckResult]:
     offers = output.get("offers") or []
     try:
@@ -188,6 +206,9 @@ def check_search_prices(output: dict) -> list[CheckResult]:
     prices_ok = [normalise(o["price_text"]) in o["excerpt"] and _read_price(o["price_text"]) == p
                  for o, p in zip(offers, prices, strict=True)]
     labels = ["within budget" if p <= target else "over budget" for p in prices]
+    shown_ok, shown_detail = _shown_ok(offers[:output.get("shown", 0)], offers, target)
+    keys = [(o["url"], " ".join(o["name"].casefold().split())) for o in offers]
+    same = [(" ".join(o["name"].casefold().split()), o["price"]) for o in offers]
     return [
         _check("offers_found", len(offers) >= MIN_OFFERS, f"{len(offers)} offers kept; need {MIN_OFFERS}"),
         _check("query_from_code", bool(query) and Decimal(query.group(1)) == int(target),
@@ -199,6 +220,11 @@ def check_search_prices(output: dict) -> list[CheckResult]:
         _check("price_band", all(low <= p <= high for p in prices),
                f"prices {[str(p) for p in prices]} within {low} to {high}"),
         _check("budget_labels", [o["budget"] for o in offers] == labels, f"expected {labels}"),
+        _check("no_duplicates", len(set(keys)) == len(keys) and len(set(same)) == len(same),
+               f"{len(offers)} offers, {len(set(keys))} distinct"),
+        _check("shown_order", shown_ok, shown_detail),
+        _check("source_labels", all(o.get("source") in ("shop", "article") for o in offers),
+               "each price says whether it came from a shop page or an article"),
     ]
 
 

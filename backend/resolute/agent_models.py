@@ -98,4 +98,4 @@ class PricePointer(BaseModel):
 class PricePointers(BaseModel):
     """The LLM only points to text on pages; search.read_offer decides what is kept."""
 
-    offers: list[PricePointer] = Field(description="At most 8 offers, or none")
+    offers: list[PricePointer] = Field(description="Every offer found, or none")

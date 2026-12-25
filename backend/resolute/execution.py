@@ -35,6 +35,7 @@ from resolute.tools import (
 RETRY_DELAYS_S = (2.0, 4.0)  # timeouts, 429, 503: at most 2 retries
 MAX_ATTEMPTS = 2  # a failed check is rerun once with the reason
 MAX_PRICE_ASKS = 2  # an answer code can't read is asked again once
+SHOWN_PRICES = 8  # the cheapest verified prices shown in the result
 DONE = ("verified", "entered_by_you", "no_live_prices")
 ENTERED = "entered by you"
 NO_LIVE = "no live prices: you chose to continue without them"
@@ -249,6 +250,30 @@ def when_checked(iso: str) -> str:
     return datetime.fromisoformat(iso).astimezone(IST).strftime("%d %b %Y, %I:%M %p IST")
 
 
+ARTICLE = "price listed in an article, confirm with the shop"
+
+
+def price_lines(output: dict) -> list[str]:
+    """Shown prices, each saying where it came from. Article prices are never called live."""
+    shown = output["offers"][:output.get("shown", SHOWN_PRICES)]
+    articles = sum(o["source"] == "article" for o in shown)
+    head = (f"Prices found by search ({when_checked(output['checked_at'])}; "
+            f"search: \"{output['query']}\")")
+    if articles == len(shown):
+        head += ". All come from articles, not shop pages: confirm each price with the shop:"
+    else:
+        head += f". {len(shown) - articles} from shop pages, {articles} from articles:"
+    lines = [head]
+    for o in shown:
+        where = (f"{ARTICLE}" + (f", page dated {o['page_date']}" if o.get("page_date") else ", page has no date")
+                 if o["source"] == "article" else f"shop page, checked {when_checked(o['checked_at'])}")
+        lines.append(f"- {o['name']}: {format_inr(Decimal(o['price']))} ({o['budget']}), {where}. "
+                     f"{o['shop']} {o['url']}")
+    if len(output["offers"]) > len(shown):
+        lines.append(f"  ...and {len(output['offers']) - len(shown)} more verified prices not shown.")
+    return lines
+
+
 def results_text(s: dict) -> str:
     """Code-written lines for prices and reminders. No LLM writes these."""
     lines: list[str] = []
@@ -257,10 +282,7 @@ def results_text(s: dict) -> str:
     for tid, t in s["tasks"].items():
         output = s["outputs"].get(f"{tid}:{t['attempt']}", {})
         if t["tool"] == "search_prices" and t["status"] == "verified":
-            lines.append(f"Prices found online (checked {when_checked(output['checked_at'])}; "
-                         f"search: \"{output['query']}\"):")
-            lines += [f"- {o['name']}: {format_inr(Decimal(o['price']))} at {o['shop']} ({o['budget']}) "
-                      f"{o['url']}" for o in output["offers"]]
+            lines += price_lines(output)
         elif t["tool"] == "search_prices" and t["status"] == "entered_by_you":
             lines.append(f"Price {ENTERED}: {format_inr(Decimal(output['price']))}. "
                          f"No live prices, because {output['reason']}")

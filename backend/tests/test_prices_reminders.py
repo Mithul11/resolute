@@ -116,16 +116,20 @@ def test_prices_and_reminders_end_verified(sample_bytes, store, tmp_path):
     assert kinds(asked) == ["plan", "release"] and sleeps == []
 
     offers = r["outputs"]["t3:1"]["offers"]
-    assert [(o["name"], o["price"], o["budget"]) for o in offers] == [
-        ("HP Victus 15", "55990", "within budget"), ("Acer Aspire 3 A325-42", "58980", "within budget"),
-        ("Acer Aspire 15 AS15-42", "59990", "within budget")]
+    assert [(o["name"], o["price"], o["budget"]) for o in offers] == [  # closest to the budget first
+        ("Acer Aspire 15 AS15-42", "59990", "within budget"), ("Acer Aspire 3 A325-42", "58980", "within budget"),
+        ("HP Victus 15", "55990", "within budget")]
+    assert {o["source"] for o in offers} == {"article"}
     dropped = r["outputs"]["t3:1"]["dropped"]
     assert [(d["name"], d["reason"]) for d in dropped] == [
         ("MSI Modern 14 C7M-062IN", "the name is not near that price")]
 
     message = r["message"]
-    assert "Prices found online (checked 25 Dec 2026, 03:30 PM IST" in message
-    assert "HP Victus 15: ₹55,990 at adify.store (within budget) https://adify.store/" in message
+    assert "Prices found by search (25 Dec 2026, 03:30 PM IST" in message
+    assert "All come from articles, not shop pages: confirm each price with the shop:" in message
+    assert ("HP Victus 15: ₹55,990 (within budget), price listed in an article, confirm with the shop, "
+            "page dated July 2026. adify.store https://adify.store/") in message
+    assert "live" not in message.split("Prices found by search")[1].split("Saving reminders")[0]
     assert "7 monthly reminders of ₹" in message and "released after your approval" in message
 
     # change 5: the query is built by code, shown at approval, and holds nothing from the statement

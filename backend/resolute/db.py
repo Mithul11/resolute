@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from sqlalchemy import (  # noqa: I001
@@ -134,6 +135,11 @@ def database_urls(raw: str) -> tuple[str, str]:
     for scheme in SCHEMES:
         if text.startswith(scheme) and len(text) > len(scheme):
             rest = text[len(scheme):]
+            host = urlsplit(f"postgresql://{rest}").hostname or ""
+            if "." not in host and host != "localhost":
+                raise ValueError("DATABASE_URL has no real host name, so it still looks like the "
+                                 "example value. Paste the connection string from Neon "
+                                 "(Connect, then copy the postgresql:// URL) into .env.")
             return f"postgresql+psycopg://{rest}", f"postgresql://{rest}"
     raise ValueError("DATABASE_URL must be a Postgres URL starting with postgresql://. "
                      "Its value is not shown.")

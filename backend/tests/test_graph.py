@@ -176,29 +176,60 @@ def test_circular_plan_is_fixed_once_then_runs(sample_bytes):
     assert "circular" in fake.requests[2]  # the exact error goes back to the LLM
 
 
-def test_circular_plan_twice_stops_clearly(sample_bytes, calls):
-    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[CIRCULAR, CIRCULAR])
-    runner, events, approval = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
-    assert approval is None
-    assert runner.result["status"] == "plan_failed"
-    assert "circular" in runner.result["message"]
-    assert calls == {} and fake.names() == ["GoalIntake", "PlannerReply", "PlannerReply"]
+def fixed_after(bad, sample_bytes, calls):
+    """Two rejected plans: code shows its fixed plan for approval; nothing runs (rejected here)."""
+    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[bad, bad])
+    runner, events, approval = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes, approve=False)
+    assert approval["made_by"].startswith("code: a fixed safe plan")
+    assert [t["tool"] for t in approval["tasks"]] == ["analyze_spending", "compare_futures",
+                                                      "create_reminders"]  # GOAL names no item
+    assert runner.result["status"] == "cancelled" and calls == {}
+    assert fake.names() == ["GoalIntake", "PlannerReply", "PlannerReply"]
+    rejected = [e["data"] for e in events if e["type"] == "plan_rejected"]
+    assert [r["attempt"] for r in rejected] == [1, 2]
+    return fake, rejected
 
 
-def test_unknown_tool_stops_with_its_name(sample_bytes, calls):
-    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[UNKNOWN_TOOL, UNKNOWN_TOOL])
-    runner, _, _ = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
-    assert runner.result["status"] == "plan_failed"
-    assert "book_flight" in runner.result["message"] and calls == {}
+def test_circular_plan_twice_uses_the_fixed_plan(sample_bytes, calls):
+    fake, rejected = fixed_after(CIRCULAR, sample_bytes, calls)
+    assert all("circular" in " ".join(r["errors"]) for r in rejected)
+    assert "circular" in fake.requests[2]  # the exact reason went back in the retry
 
 
-def test_made_up_amount_in_plan_is_rejected(sample_bytes):
+def test_unknown_tool_twice_uses_the_fixed_plan(sample_bytes, calls):
+    _, rejected = fixed_after(UNKNOWN_TOOL, sample_bytes, calls)
+    assert "book_flight" in rejected[0]["errors"][0]
+
+
+def test_made_up_amount_twice_uses_the_fixed_plan(sample_bytes, calls):
     bad = {**GOOD_PLAN, "tasks": [t("t1", "analyze_spending"),
                                   t("t2", "compare_futures", ["t1"], '{"already_saved": "5000"}')]}
-    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[bad, bad])
-    runner, _, _ = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
-    assert runner.result["status"] == "plan_failed"
-    assert "already_saved" in runner.result["message"]
+    _, rejected = fixed_after(bad, sample_bytes, calls)
+    assert "already_saved" in rejected[0]["errors"][0]
+
+
+def test_one_task_plan_twice_uses_the_fixed_plan(sample_bytes, calls):
+    one = {**GOOD_PLAN, "tasks": [t("t1", "analyze_spending")]}
+    fake, rejected = fixed_after(one, sample_bytes, calls)
+    assert rejected[0]["errors"] == ["A plan needs 2 to 7 tasks; this one has 1."]
+    assert "A plan needs 2 to 7 tasks; this one has 1." in fake.requests[2]
+
+
+def test_an_empty_plan_for_a_purchase_is_retried_with_the_reason(sample_bytes):
+    """Live, sarvam-105b returned no tasks for this goal on the first try in 7 of 20 runs."""
+    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[NO_TASKS, GOOD_PLAN], SummaryReply=[SUMMARY])
+    runner, _, approval = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
+    assert runner.result["status"] == "done" and approval["made_by"] == "the model, checked by code"
+    assert "The plan has no tasks, but this goal can use these tools: analyze_spending, " \
+           "compare_futures, create_reminders." in fake.requests[2]
+
+
+def test_no_fixed_plan_when_too_little_is_possible(sample_bytes, calls):
+    """A research goal with no price: only analyze_spending fits, so the run stops clearly."""
+    one = {**GOOD_PLAN, "tasks": [t("t1", "analyze_spending")]}
+    fake = FakeSarvam(GoalIntake=[RESEARCH], PlannerReply=[one, one])
+    runner, _, approval = run_goal(fake, "Research renewable energy", sample_bytes)
+    assert approval is None and runner.result["status"] == "plan_failed" and calls == {}
 
 
 # ---------- approval ----------

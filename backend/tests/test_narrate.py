@@ -6,7 +6,9 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.narrate import fill, format_inr, template
+from resolute.narrate import PLACEHOLDER, TEMPLATE, fill, format_inr, template, top_expenses
+
+TEMPLATE_KEYS = set(PLACEHOLDER.findall(TEMPLATE))
 
 VALUES = {"change_nothing_time": "10 months", "monthly_surplus": "₹6,000"}
 
@@ -46,9 +48,57 @@ def test_format_inr(amount, shown):
 def test_template_needs_only_known_values():
     keys = {
         "monthly_income", "monthly_spend", "monthly_surplus", "price", "already_saved", "remaining",
-        "top_category", "top_category_amount", "subscriptions", "change_nothing_monthly",
+        "top_expenses", "subscriptions_found", "change_nothing_monthly",
         "change_nothing_time", "cut_spending_monthly", "cut_spending_time", "cut_total",
         "emi_monthly", "emi_tenure", "emi_rate", "emi_extra_interest", "emi_total_paid", "emi_fits",
     }
+    assert TEMPLATE_KEYS <= keys
     text = template({k: f"<{k}>" for k in keys})
     assert "{" not in text and "<change_nothing_time>" in text
+
+
+# ---------- code ranks the expenses; the LLM only words them ----------
+
+ANALYSIS = {"top_categories": [["Shopping", "3000"], ["Rent", "10000"], ["Subscriptions", "798"],
+                               ["Food delivery", "6000"], ["Fuel", "0"]],
+            "recurring_subscriptions": [{"merchant": "GYMPASS"}, {"merchant": "CINEBOX"}]}
+
+
+def test_code_picks_the_top_three_expenses_in_order():
+    assert top_expenses(ANALYSIS) == [("Rent", D("10000")), ("Food delivery", D("6000")),
+                                      ("Shopping", D("3000"))]
+
+
+def values():
+    v = {"top_expenses": "Rent (₹10,000), Food delivery (₹6,000) and Shopping (₹3,000)",
+         "subscriptions_found": "CINEBOX, GYMPASS", "monthly_income": "₹32,000"}
+    return v
+
+
+@pytest.mark.parametrize("text", [
+    # the real sarvam-105b sentence from the live run, with the placeholders it used then
+    "Your largest expense is {top_category} at {top_category_amount}, followed by {subscriptions}.",
+    # the same mistake with today's placeholders
+    "Your largest expense is {top_expenses}, followed by {subscriptions_found}.",
+    "Your biggest costs are {subscriptions_found}.",
+    "Most of your money goes to Rent.",
+    # live run 3 (25 Dec 2026): no ranking word, but subscriptions tacked onto the top three
+    "Your current {monthly_income} leaves you with a surplus after covering your {top_expenses} "
+    "and {subscriptions_found}.",
+])
+def test_the_llm_cannot_rank_expenses(text):
+    filled, problem = fill(text, values())
+    assert filled is None and problem
+
+
+def test_wording_the_code_ranking_is_allowed():
+    filled, problem = fill("Your biggest monthly expenses are {top_expenses}. "
+                           "You also pay for {subscriptions_found}.", values())
+    assert problem is None
+    assert filled.startswith("Your biggest monthly expenses are Rent (₹10,000), Food delivery")
+
+
+def test_the_template_lists_the_top_three_in_code_order():
+    text = template({k: k for k in TEMPLATE_KEYS} | values())
+    assert "Your biggest monthly expenses are Rent (₹10,000), Food delivery (₹6,000) and " \
+           "Shopping (₹3,000)." in text

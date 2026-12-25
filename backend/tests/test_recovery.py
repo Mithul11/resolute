@@ -189,11 +189,13 @@ def test_a_finished_attempt_is_not_run_again_after_a_crash(sample_bytes, db_path
 @pytest.mark.parametrize("bad", [CIRCULAR, UNKNOWN_TOOL])
 def test_a4_invalid_plan_is_rejected(sample_bytes, store, bad, monkeypatch):
     calls = fake_tool(monkeypatch, lambda name, n: None)
-    runner = full_run(FakeSarvam(GoalIntake=[GOAL], PlannerReply=[bad, bad]), store, sample_bytes)
-    assert runner.result["status"] == "plan_failed"
-    assert store.goal(runner.goal_id)["status"] == "plan_failed"
-    assert store.rows("tasks") == [] and store.rows("attempts") == [] and store.rows("approvals") == []
-    assert calls == {}
+    runner = full_run(FakeSarvam(GoalIntake=[GOAL], PlannerReply=[bad, bad]), store, sample_bytes,
+                      approve=False)
+    assert runner.result["status"] == "cancelled"  # the fixed plan was shown and rejected
+    assert {t["tool"] for t in store.rows("tasks")} == {"analyze_spending", "compare_futures",
+                                                          "create_reminders"}
+    assert store.rows("attempts") == [] and calls == {}
+    assert [e["type"] for e in store.events(runner.goal_id)].count("plan_rejected") == 2
 
 
 # ---------- retry limits ----------

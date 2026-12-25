@@ -82,6 +82,9 @@ def summary_messages(values: dict[str, str], language: str) -> list[dict[str, st
             "nothing, cut spending, and buy now on EMI. "
             "Never type a number or a digit. Write placeholders in curly braces instead, and code "
             f"will put the real values in. Use only these placeholders: {names}. "
-            "Do not give financial advice.")},
+            "{top_expenses} is the user's three biggest monthly expenses, already ranked by code: "
+            "never rank, order or compare expenses yourself, and never put another placeholder in "
+            "a sentence that ranks. {subscriptions_found} lists recurring subscriptions; it is not "
+            "a ranking. Do not give financial advice.")},
         {"role": "user", "content": "Values code will fill in:\n" + json.dumps(values, ensure_ascii=False)},
     ]

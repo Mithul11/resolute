@@ -64,6 +64,8 @@ def render(event: dict) -> str:
 
 def _show_approval(req: dict) -> None:
     print(f"\nPlan for: {req['goal']}")
+    if req.get("made_by"):
+        print(f"Made by: {req['made_by']}")
     for t in req["tasks"]:
         after = f" (after {', '.join(t['depends_on'])})" if t["depends_on"] else ""
         print(f"  {t['id']}. {t['title']} [{t['tool']}]{after}\n      done when: {t['done_when']}")

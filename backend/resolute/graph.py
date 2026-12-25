@@ -21,12 +21,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from resolute import prompts
-from resolute.agent_models import GoalIntake, PlannerReply, SummaryReply
+from resolute.agent_models import GoalIntake, SummaryReply
 from resolute.amounts import GoalFacts, extract_facts
 from resolute.db import Store
 from resolute.execution import DONE, ev, next_ready, results_text, task_nodes
 from resolute.narrate import fill, format_inr, summary_values, template
-from resolute.planning import topo_order, validate_plan
+from resolute.planner import FAILED, FIXED, UNSUPPORTED, propose_plan
+from resolute.planning import topo_order
 from resolute.sarvam import SarvamError
 from resolute.search import build_query
 from resolute.tools import Choices
@@ -120,34 +121,30 @@ def build_graph(llm: LLM, store: Store, sleep: Callable[[float], Awaitable[None]
 
     async def plan(s: State) -> dict:
         facts = GoalFacts.model_validate(s["facts"])
-        messages = prompts.planner_messages(s["goal"], has_statement=s["has_statement"],
-                                            has_price=facts.target is not None)
-        errors: list[str] = []
         try:
-            for _ in (1, 2):
-                reply = await llm.chat_json(messages, PlannerReply, max_tokens=3000)
-                if not reply.tasks:
-                    return end(s, "unsupported", prompts.UNSUPPORTED)
-                errors = validate_plan(reply.tasks, facts, has_statement=s["has_statement"],
-                                       has_item=bool(s["goal"].get("item")))
-                if not errors:
-                    break
-                messages = [*messages, {"role": "assistant", "content": reply.model_dump_json()},
-                            prompts.plan_fix_message(errors)]
+            result = await propose_plan(llm, s["goal"], facts, has_statement=s["has_statement"])
         except SarvamError as exc:
             return end(s, "error", f"I couldn't make a plan: {exc}")
-        if errors:
+        events = [ev("plan_rejected", attempt=n, errors=r["errors"]) for n, r in enumerate(result.rejected, 1)]
+        if result.outcome == UNSUPPORTED:
+            return end(s, "unsupported", prompts.UNSUPPORTED, *events)
+        if result.outcome == FAILED:
             text = "I couldn't make a valid plan, even after one fix. Problems:\n" + \
-                   "\n".join(f"- {e}" for e in errors)
-            return end(s, "plan_failed", text, ev("plan_rejected", errors=errors))
-        ordered = [t.model_dump() for t in topo_order(reply.tasks)]
+                   "\n".join(f"- {e}" for e in result.rejected[-1]["errors"])
+            return end(s, "plan_failed", text, *events)
+        if result.outcome == FIXED:
+            events.append(ev("recovery_chosen", choice="use the fixed plan built by code",
+                             reason="the model's plan was rejected twice"))
+        ordered = [t.model_dump() for t in topo_order(result.tasks)]
         tasks = {t["id"]: {**t, "status": "pending", "attempt": 0, "error": None, "failure": None,
                            "evidence": []} for t in ordered}
         approval = _approval(s["goal"], facts, ordered, Choices.model_validate(s["choices"]),
                              break_search=s.get("break_search", False))
+        approval["made_by"] = ("code: a fixed safe plan, because the model's plan was rejected twice"
+                               if result.outcome == FIXED else "the model, checked by code")
         store.save_tasks(s["goal_id"], ordered)
         store.request_approval(s["goal_id"], "plan", approval)
-        return out(s, [ev("plan_ready", tasks=ordered), ev("approval_needed", **approval)],
+        return out(s, [*events, ev("plan_ready", tasks=ordered), ev("approval_needed", **approval)],
                    tasks=tasks, approval=approval, status="awaiting_approval")
 
     def approve(s: State) -> dict:

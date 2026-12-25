@@ -28,7 +28,9 @@ from resolute.search import (
     MAX_RESULTS,
     SearchError,
     build_query,
+    choose_shown,
     price_messages,
+    product_key,
     read_offer,
     snippets,
 )
@@ -211,14 +213,14 @@ async def _search_prices(ctx: ToolContext) -> dict:
     dropped: list[dict] = []
     if pieces:
         try:
-            pointers = await ctx.llm.chat_json(price_messages(item, pieces), PricePointers, max_tokens=3000)
+            pointers = await ctx.llm.chat_json(price_messages(item, pieces), PricePointers, max_tokens=6000)
         except SarvamFatalError as exc:  # bad Sarvam key or no credits: the run must stop
             raise FatalToolError(str(exc)) from None
         except SarvamError as exc:
             raise ToolError(f"Couldn't read prices from the pages: {exc}") from None
         by_id = {p["id"]: p for p in pieces}
         seen: set[tuple[str, str]] = set()
-        for ptr in pointers.offers[:MAX_RESULTS]:
+        for ptr in pointers.offers:  # every pointer is checked by code
             piece = by_id.get(ptr.snippet)
             if piece is None:
                 dropped.append({"url": None, "name": ptr.name_text, "reason": "unknown piece"})
@@ -228,13 +230,16 @@ async def _search_prices(ctx: ToolContext) -> dict:
             if offer is None:
                 dropped.append({"url": result.get("url"), "name": ptr.name_text, "reason": why})
                 continue
-            key = (offer["url"], offer["name"].casefold())
-            if key not in seen:  # the same product on the same page counts once
-                seen.add(key)
-                offers.append({**offer, "checked_at": checked_at})
-    offers.sort(key=lambda o: Decimal(o["price"]))
+            same_page, same_offer = (offer["url"], product_key(offer["name"])), \
+                (product_key(offer["name"]), offer["price"])
+            if same_page in seen or same_offer in seen:  # duplicates count once
+                continue
+            seen.update((same_page, same_offer))
+            offers.append({**offer, "checked_at": checked_at})
+    shown = choose_shown(offers, target)
+    offers = shown + [o for o in offers if o not in shown]
     return {"query": query, "checked_at": checked_at, "target": str(target),
-            "offers": offers, "dropped": dropped}
+            "offers": offers, "shown": len(shown), "dropped": dropped}
 
 
 def _reminders(ctx: ToolContext) -> dict:

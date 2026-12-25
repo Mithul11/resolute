@@ -19,13 +19,14 @@ def offer(**kw):
     base = {"shop": "hellovenky.com", "name": "Acer Aspire 15 AS15-42", "price": "59990",
             "budget": "within budget", "url": "https://hellovenky.com/x",
             "name_text": "Acer Aspire 15 AS15-42", "price_text": "₹59,990", "excerpt": PAGE,
-            "checked_at": "2026-12-25T10:00:00+00:00"}
+            "checked_at": "2026-12-25T10:00:00+00:00", "source": "article", "page_date": None}
     return {**base, **kw}
 
 
 def output(*offers, target="60000"):
     return {"query": f"laptop under {target} price in India", "target": target,
-            "checked_at": "2026-12-25T10:00:00+00:00", "offers": list(offers), "dropped": []}
+            "checked_at": "2026-12-25T10:00:00+00:00", "offers": list(offers), "shown": len(offers),
+            "dropped": []}
 
 
 GOOD = output(offer(), offer(shop="adify.store", name="HP Victus 15", price="55990",
@@ -61,10 +62,24 @@ def test_a_wrong_offer_fails_its_check(change, check):
     assert check in failed(check_search_prices(bad))
 
 
+def test_duplicates_fail():
+    assert "no_duplicates" in failed(check_search_prices(output(offer(), offer(), GOOD["offers"][1])))
+
+
+def test_shown_prices_must_be_in_order():
+    wrong = output(GOOD["offers"][1], offer())  # ₹55,990 above ₹59,990: closest to budget goes first
+    assert "shown_order" in failed(check_search_prices(wrong))
+
+
+def test_a_price_needs_a_source_label():
+    bad = output(offer(source=None), GOOD["offers"][1])
+    assert "source_labels" in failed(check_search_prices(bad))
+
+
 def test_over_budget_label_is_checked_against_the_price():
     over = offer(price="59990", budget="over budget")
     second = {**GOOD["offers"][1], "budget": "over budget"}  # ₹55,990 is over ₹55,000 too
-    assert failed(check_search_prices(output(over, second, target="55000"))) == set()
+    assert failed(check_search_prices(output(second, over, target="55000"))) == set()  # closest first
 
 
 def test_a_query_with_anything_but_item_and_budget_fails():

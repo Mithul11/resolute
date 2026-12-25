@@ -2,6 +2,8 @@
 
 Any digit the LLM typed, or any placeholder we don't know, rejects its text and
 the fixed template is used instead (SRS section 6, CLAUDE.md rule 1).
+Code ranks the expenses: {top_expenses} holds the top three in order. A sentence
+that ranks anything must use it and no other names, so the LLM can't re-rank.
 """
 
 from __future__ import annotations
@@ -10,10 +12,15 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+RANKING = re.compile(r"\b(?:largest|biggest|highest|greatest|top|main|most|major|followed by|"
+                     r"second|third)\b", re.IGNORECASE)
+SENTENCE = re.compile(r"[^.!?;]+[.!?;]?")
+NAMES = ("subscriptions_found",)  # placeholders holding names that must never be ranked
+TOP_N = 3
 
 TEMPLATE = (
     "You earn {monthly_income} a month and spend {monthly_spend}, which leaves {monthly_surplus}. "
-    "Your biggest spending is {top_category} at {top_category_amount} a month. "
+    "Your biggest monthly expenses are {top_expenses}. "
     "The goal costs {price} and you still need {remaining}. "
     "If you change nothing and save {change_nothing_monthly} a month, it takes {change_nothing_time}. "
     "With the cuts you chose ({cut_total} a month), you save {cut_spending_monthly} a month "
@@ -58,11 +65,31 @@ def fill(text: str, values: dict[str, str]) -> tuple[str | None, str | None]:
         return None, "the summary typed a number itself instead of using a placeholder"
     if "{" in rest or "}" in rest:
         return None, "the summary had a broken placeholder"
+    for sentence in SENTENCE.findall(text):
+        used = PLACEHOLDER.findall(sentence)
+        if "top_expenses" in used and any(n in used for n in NAMES):
+            return None, "the summary put other names in the list of top expenses"
+        if RANKING.search(PLACEHOLDER.sub("", sentence)):
+            used = PLACEHOLDER.findall(sentence)
+            if "top_expenses" not in used or any(n in used for n in NAMES):
+                return None, ("the summary ranked something itself; only {top_expenses}, "
+                              "ordered by code, may rank expenses")
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], text), None
 
 
 def template(values: dict[str, str]) -> str:
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], TEMPLATE)
+
+
+def top_expenses(analysis: dict) -> list[tuple[str, Decimal]]:
+    """The biggest monthly expense categories, largest first (ties by name). Code ranks them."""
+    monthly = [(name, Decimal(str(amount))) for name, amount in analysis["top_categories"]]
+    ranked = sorted((x for x in monthly if x[1] > 0), key=lambda x: (-x[1], x[0]))
+    return ranked[:TOP_N]
+
+
+def _and_list(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def summary_values(analysis: dict, futures: dict, inputs: dict) -> dict[str, str]:
@@ -72,16 +99,15 @@ def summary_values(analysis: dict, futures: dict, inputs: dict) -> dict[str, str
     rules. No transaction description is ever included.
     """
     d = Decimal
-    top = analysis["top_categories"][0] if analysis["top_categories"] else ["none", "0"]
+    top = top_expenses(analysis)
     subs = sorted({r["merchant"] for r in analysis["recurring_subscriptions"]})
     emi = futures["emi"]
     return {
         "monthly_income": format_inr(d(analysis["monthly_income"])),
         "monthly_spend": format_inr(d(analysis["monthly_spend"])),
         "monthly_surplus": format_inr(d(analysis["monthly_surplus"])),
-        "top_category": top[0],
-        "top_category_amount": format_inr(d(top[1])),
-        "subscriptions": ", ".join(subs) if subs else "none found",
+        "top_expenses": _and_list([f"{n} ({format_inr(a)})" for n, a in top]) if top else "none found",
+        "subscriptions_found": ", ".join(subs) if subs else "none found",
         "price": format_inr(d(inputs["price"])),
         "already_saved": format_inr(d(inputs["already_saved"])),
         "remaining": format_inr(d(futures["remaining"])),
