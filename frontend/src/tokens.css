@@ -1,0 +1,48 @@
+/*
+ * Resolute design tokens: the only place colours, fonts and the hero blend are set.
+ * Every screen, and the 3D laptop (which reads these with getComputedStyle), uses
+ * these names. No colour value may appear anywhere else in the frontend.
+ *
+ * Contrast (WCAG), checked 25 Dec 2026:
+ *   on-primary on primary 5.88:1   text on page 15.98:1   text on card 13.36:1
+ *   text-secondary on card 8.41:1  highlight on card 7.37:1
+ *   verified on card 7.77:1        failed on card 4.88:1
+ * On hero-end (#484FC5) only white is safe for small text (6.56:1);
+ * text-secondary (4.13:1) and highlight (3.62:1) are for large text only there.
+ * card-border is decorative (2.04:1 on card): inputs show focus with highlight.
+ */
+
+@theme {
+  /* surfaces */
+  --color-page: #1B1C4B;
+  --color-card: #26266B;
+  --color-card-border: #484FC5;
+
+  /* text */
+  --color-text: #FFFFFF;
+  --color-text-secondary: #C8CAF5;
+  --color-highlight: #FFB053; /* highlights, the goal date, key numbers, focus outline */
+
+  /* the one primary button per screen: text is never white */
+  --color-primary: #E96C2F;
+  --color-on-primary: #131313;
+
+  /* states: always shown with an icon and a word, never colour alone */
+  --color-verified: #4ADE9C;
+  --color-failed: #FF6B81;
+
+  /* 3D laptop */
+  --color-laptop-body: #C8CAF5;
+  --color-laptop-screen: #373BAD;
+  --color-laptop-keys: #1B1C4B;
+
+  /* type: Baloo 2 and Mukta cover Latin and Devanagari; the Tamil fallbacks
+     (Baloo Thambi 2, Mukta Malar) are to be confirmed when the screens are built */
+  --font-heading: "Baloo 2", "Baloo Thambi 2", system-ui, sans-serif;
+  --font-body: "Mukta", "Mukta Malar", system-ui, sans-serif;
+}
+
+:root {
+  /* the vertical blend: Home hero only. Run and Result use the plain page colour. */
+  --hero-blend: linear-gradient(180deg, #1B1C4B 0%, #373BAD 55%, #484FC5 100%);
+}
