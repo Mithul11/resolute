@@ -25,6 +25,7 @@ from app.agent_models import GoalIntake
 from app.amounts import GoalFacts, extract_facts
 from app.db import Store
 from app.execution import DONE, ev, next_ready, results_text, task_nodes
+from app.localize import FIXED_SENTENCES, fixed_summary, machine_translated, normalise
 from app.narrate import format_inr, summary_values
 from app.planner import FAILED, FIXED, UNSUPPORTED, propose_plan
 from app.summary import TEMPLATE as SUMMARY_TEMPLATE
@@ -171,15 +172,15 @@ def build_graph(llm: LLM, store: Store, sleep: Callable[[float], Awaitable[None]
                 message = "TEST: price search broken on purpose.\n" + message
             return end(s, "failed", message, ev("run_finished", status="failed", message=message))
         events: list[dict] = []
-        summary: list[str] = []  # [text, language] once the futures summary is written
+        summary: dict = {}  # the futures summary once written: text, language, ...
         message = await _summary(s, events, summary)
         extra = results_text(s)
         message = f"{message}\n\n{extra}" if extra else message
         events.append(ev("run_finished", status="done", message=message))
         return out(s, events, status="done", message=message,
-                   summary=dict(zip(("text", "language"), summary)) or None)
+                   summary=summary or None)
 
-    async def _summary(s: State, events: list[dict], summary: list[str]) -> str:
+    async def _summary(s: State, events: list[dict], summary: dict) -> str:
         by_tool = {t["tool"]: s["outputs"][f"{tid}:{t['attempt']}"] for tid, t in s["tasks"].items()}
         if "analyze_spending" not in by_tool:
             return "Every task was done."
@@ -189,22 +190,29 @@ def build_graph(llm: LLM, store: Store, sleep: Callable[[float], Awaitable[None]
                     f"spend {format_inr(Decimal(a['monthly_spend']))} and keep "
                     f"{format_inr(Decimal(a['monthly_surplus']))}.")
         fut = by_tool["compare_futures"]
-        values = summary_values(by_tool["analyze_spending"]["summary"], fut["futures"], fut["input"])
+        analysis = by_tool["analyze_spending"]["summary"]
+        wanted = normalise(s["goal"].get("language"))
+        if wanted in FIXED_SENTENCES:  # approved fixed sentences: no model, no Mayura
+            text = fixed_summary(wanted, analysis, fut["futures"], fut["input"])
+            events.append(ev("summary_written", language=wanted, how="fixed sentences"))
+            summary.update(text=text, language=wanted)
+            return text + "\n\n" + " ".join(fut["futures"]["notes"])
+        values = summary_values(analysis, fut["futures"], fut["input"])
         result = await write_summary(llm, values, "en-IN")  # Mayura translates it after
         events.extend(ev("summary_rejected", **r) for r in result.rejected)  # text holds no numbers
         if result.outcome == SUMMARY_TEMPLATE:
             events.append(ev("recovery_chosen", choice="use the fixed template",
                              reason=result.rejected[-1]["reason"]))
-        text, language = result.text, "en-IN"
-        wanted = s["goal"].get("language") or "en-IN"
+        text = result.text
+        summary.update(text=text, language="en-IN")
         if wanted != "en-IN":
             translated, problem = await translate_summary(llm, result.raw, values, wanted)
             if translated is None:
                 events.append(ev("recovery_chosen", choice="show the English summary", reason=problem))
             else:
-                text, language = translated, wanted
-                events.append(ev("summary_translated", language=wanted))
-        summary[:] = [text, language]
+                events.append(ev("summary_translated", language=wanted, how="machine translated"))
+                summary.update(text=translated, language=wanted, machine_translated=True, english=text)
+                text = machine_translated(translated, text)
         return text + "\n\n" + " ".join(fut["futures"]["notes"])
 
     def route_next(s: State) -> str:

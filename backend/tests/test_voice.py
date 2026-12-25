@@ -15,6 +15,7 @@ import pytest
 
 from app import cli
 from app.bulbul import MAX_CHARS, SpeechError, fit, speak
+from app.localize import MACHINE_LABEL
 from app.mayura import check_translation, translate_summary
 from app.saaras import MAX_SECONDS, VoiceError, audio_seconds, check_recording, transcribe
 from app.sarvam import SarvamError
@@ -179,20 +180,27 @@ def test_unsupported_language_is_not_sent():
 
 
 # ---------- the summary step: translated, or English with the reason ----------
+# Hindi and Tamil use fixed sentences (test_localize.py); the other eight use Mayura.
 
-HINDI_GOAL = {**GOAL, "title": "लैपटॉप खरीदना", "language": "hi-IN", "price_text": "60 हज़ार"}
-HINDI_SUMMARY = ("अगर आप कुछ नहीं बदलते, तो लैपटॉप में {change_nothing_time} लगते हैं। "
-                 "आपकी कटौती के साथ {cut_spending_time} लगते हैं।")
+BENGALI_GOAL = {**GOAL, "title": "ল্যাপটপ কেনা", "language": "bn-IN", "price_text": "৬০ হাজার"}
+BENGALI_GOAL_TEXT = "আমি ৬০ হাজার টাকার ল্যাপটপ চাই"
+BENGALI_SUMMARY = ("কিছু না বদলালে, ল্যাপটপে {change_nothing_time} লাগবে। "
+                   "আপনার কাটছাঁটে {cut_spending_time} লাগবে।")
 
 
-def test_a_hindi_goal_gets_a_checked_hindi_summary(sample_bytes):
-    fake = FakeSarvam(GoalIntake=[HINDI_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
-                      **{"/translate": [{"translated_text": HINDI_SUMMARY}]})
-    runner, events, _ = run_goal(fake, "मुझे 60 हज़ार का लैपटॉप चाहिए", sample_bytes)
+def test_a_bengali_goal_gets_a_labelled_machine_translation(sample_bytes):
+    fake = FakeSarvam(GoalIntake=[BENGALI_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
+                      **{"/translate": [{"translated_text": BENGALI_SUMMARY}]})
+    runner, events, _ = run_goal(fake, BENGALI_GOAL_TEXT, sample_bytes)
     r = runner.result
     assert r["status"] == "done"
-    assert r["message"].startswith("अगर आप कुछ नहीं बदलते, तो लैपटॉप में 10 months लगते हैं।")
-    assert r["summary"]["language"] == "hi-IN" and "7 months" in r["summary"]["text"]
+    translated, labelled = r["message"].split("\n\n")[:2]
+    label, english = labelled.split("\n", 1)
+    assert translated == "কিছু না বদলালে, ল্যাপটপে 10 months লাগবে। আপনার কাটছাঁটে 7 months লাগবে।"
+    assert label == MACHINE_LABEL and english.startswith("If you change nothing, the laptop takes 10 months")
+    s = r["summary"]
+    assert s["language"] == "bn-IN" and s["machine_translated"] is True and s["text"] == translated
+    assert s["english"] == english
     assert any(e["type"] == "summary_translated" for e in events)
     summary_request = next(q for q in fake.requests if '"SummaryReply"' in q)
     assert "in the language en-IN" in summary_request  # written in English, then translated
@@ -200,16 +208,17 @@ def test_a_hindi_goal_gets_a_checked_hindi_summary(sample_bytes):
 
 
 @pytest.mark.parametrize("reply, reason", [
-    ({"translated_text": "अगर आप कुछ नहीं बदलते तो 10 महीने लगते हैं।"}, "lost placeholders"),
+    ({"translated_text": "কিছু না বদলালে ১০ মাস লাগবে।"}, "lost placeholders"),
     (500, "translation call failed"), (402, "translation call failed")])
 def test_a_failed_translation_shows_the_english_summary(sample_bytes, reply, reason):
-    fake = FakeSarvam(GoalIntake=[HINDI_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
+    fake = FakeSarvam(GoalIntake=[BENGALI_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
                       **{"/translate": [reply]})
-    runner, events, _ = run_goal(fake, "मुझे 60 हज़ार का लैपटॉप चाहिए", sample_bytes)
+    runner, events, _ = run_goal(fake, BENGALI_GOAL_TEXT, sample_bytes)
     r = runner.result
     assert r["status"] == "done"
     assert r["message"].startswith("If you change nothing, the laptop takes 10 months")
-    assert r["summary"]["language"] == "en-IN"
+    assert MACHINE_LABEL not in r["message"]
+    assert r["summary"]["language"] == "en-IN" and "machine_translated" not in r["summary"]
     recovery = [e["data"] for e in events if e["type"] == "recovery_chosen"]
     assert recovery[-1]["choice"] == "show the English summary" and reason in recovery[-1]["reason"]
 
@@ -338,22 +347,22 @@ def test_cli_speech_failure_leaves_the_text_result(tmp_path, llm, result, capsys
     assert "The text above is the full result" in out or "Nothing to read aloud" in out
 
 
-# ---------- Tamil and English, end to end with fakes ----------
+# ---------- Telugu and English, end to end with fakes ----------
 
-TAMIL_GOAL = {**GOAL, "title": "லேப்டாப் வாங்குதல்", "language": "ta-IN", "price_text": "60 ஆயிரம்"}
-TAMIL_SUMMARY = ("நீங்கள் எதையும் மாற்றவில்லை என்றால், லேப்டாப்புக்கு {change_nothing_time} ஆகும். "
-                 "உங்கள் குறைப்புகளுடன் {cut_spending_time} ஆகும்.")
+TELUGU_GOAL = {**GOAL, "title": "ల్యాప్‌టాప్ కొనడం", "language": "te-IN", "price_text": "60 వేల"}
+TELUGU_SUMMARY = ("ఏమీ మార్చకపోతే, ల్యాప్‌టాప్‌కు {change_nothing_time} పడుతుంది. "
+                  "మీ కోతలతో {cut_spending_time} పడుతుంది.")
 
 
-def test_a_tamil_goal_gets_a_checked_tamil_summary(sample_bytes):
-    fake = FakeSarvam(GoalIntake=[TAMIL_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
-                      **{"/translate": [{"translated_text": TAMIL_SUMMARY}]})
-    runner, events, _ = run_goal(fake, "எனக்கு 60 ஆயிரம் ரூபாய் லேப்டாப் வேண்டும்", sample_bytes)
+def test_a_telugu_goal_gets_a_labelled_machine_translation(sample_bytes):
+    fake = FakeSarvam(GoalIntake=[TELUGU_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
+                      **{"/translate": [{"translated_text": TELUGU_SUMMARY}]})
+    runner, events, _ = run_goal(fake, "నాకు 60 వేల రూపాయల ల్యాప్‌టాప్ కావాలి", sample_bytes)
     r = runner.result
     assert r["status"] == "done"
-    assert r["message"].startswith("நீங்கள் எதையும் மாற்றவில்லை என்றால், லேப்டாப்புக்கு 10 months ஆகும்.")
-    assert r["summary"]["language"] == "ta-IN"
-    assert '"target_language_code":"ta-IN"' in sent(fake)
+    assert r["message"].startswith("ఏమీ మార్చకపోతే, ల్యాప్‌టాప్‌కు 10 months పడుతుంది.")
+    assert MACHINE_LABEL in r["message"] and r["summary"]["language"] == "te-IN"
+    assert '"target_language_code":"te-IN"' in sent(fake)
 
 
 def test_a_tamil_translation_that_adds_tamil_digits_is_rejected():

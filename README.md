@@ -2,7 +2,7 @@
 
 Resolute takes a money goal in your own words, such as "I want a ₹60,000 laptop", plus your bank statement, and turns it into a plan in which every number is worked out and checked by code.
 
-> **Status:** Resolute runs today from the command line. The web app, live link and demo video are coming soon.
+> **Status:** Resolute runs today from the command line and through a web API with live progress events. You can speak your goal in 10 Indian languages or English, and hear the result read back. The web screens, live link and demo video are coming soon.
 
 ## The problem
 
@@ -83,9 +83,9 @@ The search is retried twice (after 2 s, then 4 s), then you are asked for a pric
 
   Code checks every reply before it is used.
 
-**Next:**
-- **Saaras** (speech to text): say your goal aloud.
-- **Bulbul** (text to speech): hear the result read back.
+- **Saaras** (`saaras:v4`, speech to text, language detected automatically): say your goal aloud. Code measures the recording first (at most 28 seconds) and shows you what it heard; nothing starts until you press Enter or type a correction.
+- **Mayura** (`mayura:v1`, or `sarvam-translate:v1` for longer text): translates the summary into Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Telugu. It translates the text while every number is still a placeholder. Code then checks that each placeholder is still there exactly once and that no digit was added, and only then fills in the numbers. A failed check shows the English summary and says why.
+- **Bulbul** (`bulbul:v3`, speaker `priya`): reads the summary aloud as an MP3 in the goal's language.
 
 ## Why it can be trusted
 
@@ -102,13 +102,31 @@ The search is retried twice (after 2 s, then 4 s), then you are asked for a pric
 3. The item name (for example "laptop") and short pieces of web pages returned by the Tavily price search.
 4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
 
+5. To Saaras: your voice recording, only if you speak your goal. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
+
 **Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.
 
 ## Languages
 
-Only what we have tested:
-- **Full run with the live model:** English.
-- **Reading the price from your goal** (done by code, covered by automated tests, no model involved): Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia, plus romanised forms such as "60 hazar", "1.2 lakh" and "2 karod".
+Resolute supports English and the 10 Indian languages that Sarvam's speech and translation models cover: Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
+
+| | Hindi, Tamil | Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Telugu | English |
+|---|---|---|---|
+| Speak your goal (Saaras) | ✓ | ✓ | ✓ |
+| Price read from your words, by code | ✓ | ✓ | ✓ |
+| Summary | Fixed sentences written and approved by a person. No model and no machine translation. Every category name and month word is in Hindi or Tamil | Model writes it in English, Mayura translates it, code checks it. Shown with the label **"Machine translated"** and the English beside it | Model writes it, code checks it |
+| Summary read aloud (Bulbul) | ✓ | ✓ | ✓ |
+
+**Tested live on 25 Dec 2026** (`scripts/languages_live.py`): for each of the 10 languages, Bulbul spoke a goal for a ₹60,000 laptop, Saaras heard it, the goal was understood and code read the price as ₹60,000. Saaras detected the right language every time.
+- Hindi and Tamil gave exactly the approved sentences.
+- Bengali, Gujarati, Kannada, Marathi, Odia, Punjabi and Telugu passed the translation check.
+- **Known limits:**
+  - Malayalam failed the check in 3 of 3 tries (Mayura drops the EMI tenure), so the English summary is shown.
+  - In the eight machine-translated languages, category names and "N months" stay in English, because code fills them in after translating.
+  - Machine translation can shift the meaning of a sentence. This is why the English is always shown beside it.
+- The model sometimes names Odia `or-IN`; code maps it to Sarvam's `od-IN`.
+
+Reading the price is covered by automated tests in all 10 languages, plus romanised forms such as "60 hazar", "1.2 lakh" and "2 karod".
 
 ## Setup
 
@@ -194,7 +212,15 @@ resolute/                      the project (git repository)
     │   ├── reminders.py       writes the savings-plan calendar file (.ics)
     │   ├── verify.py          the checks that decide whether a task is "verified"
     │   ├── narrate.py         the summary text: the model words it, code fills every number
-    │   └── summary.py         gets the summary: asks the model, retries once, or uses the template
+    │   ├── summary.py         gets the summary: asks the model, retries once, or uses the template
+    │   ├── localize.py        Hindi and Tamil summaries from approved sentences; language codes
+    │   ├── saaras.py          voice goal: checks the recording's length, then speech to text
+    │   ├── mayura.py          translates the summary with placeholders, checks it, fills numbers
+    │   ├── bulbul.py          reads the summary aloud as an MP3
+    │   ├── api.py             web API: runs, live events, replies, files, saved run
+    │   ├── views.py           what the API shows of a run (never a transaction)
+    │   ├── limits.py          daily limits per visitor, per network and for the whole app
+    │   └── server.py          starts the web API
     ├── scripts/               small programs you run by hand (see below)
     ├── tests/                 automated tests; fakes live only here
     │   ├── conftest.py        shared test setup; stops tests using your real database
@@ -252,6 +278,8 @@ Run each from the `backend/` folder with `uv run python scripts/<name>.py`.
 | `save_tavily_fixture.py` | Runs one real Tavily search for "laptop under 60000 price in India" and saves the reply as `tests/fixtures/tavily_laptop.json` (page text cut to 40,000 characters each). Refuses to save if your key is in the reply. | Only if you want to refresh that test fixture. Tests then need updating. | 1 Tavily credit |
 | `live_price_check.py` | Runs the real app once with the arguments you give, answers its questions itself (plan yes, calendar no, price Enter), and saves the real Tavily reply and the model's price pointers as `tests/fixtures/tavily_live.json` and `sarvam_live_pointers.json`. | When you want to test price search against live data. Overwrites those fixtures, so tests may then need updating. | Tavily and several Sarvam calls |
 | `summary_live.py` | Runs only the summary step live N times (default 10) on the sample's numbers, and counts how many passed first time, passed on retry or used the template. Prints each rejected text and why. | After changing the summary prompt or its checks. | 1–2 Sarvam calls per run |
+| `languages_live.py` | For each of the 10 Indian languages: Bulbul speaks a goal, Saaras hears it, the goal is understood, the summary is made (fixed sentences for Hindi and Tamil, Mayura for the rest) and read aloud. `--out DIR` saves the MP3s. | After changing languages, translation or voice. | About 5 Sarvam calls per language |
+| `api_live_run.py` | Drives a running server over HTTP, prints the live events, approves the plan and the calendar file. `--save` writes the saved run used when the daily limit is reached. | To check the API end to end. | One full run |
 | `planner_live.py` | Asks the real model for a plan for the laptop goal N times (default 10) and counts how many passed first time, passed on retry or used the fixed plan. | After changing the planner or its prompt. | 1–2 Sarvam calls per run |
 
 ### Commands you will use most
