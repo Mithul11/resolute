@@ -1,8 +1,11 @@
 """Money facts from the user's own words (G1, CLAUDE.md rule 1).
 
-Price, amount already saved, interest rate and EMI months come only from the
-goal text or from the defaults below. The LLM never supplies a number. When the
-price is unclear, `problem` holds a question to ask and nothing is guessed.
+The LLM may only point: price_text and saved_text are copies of the user's
+words. Code checks that the text really is in the goal and reads the number
+itself. Without a pointer, code reads only amounts marked as money (₹, Rs,
+rupees, a unit such as k, lakh or हज़ार, or a comma), and skips income and
+monthly amounts. A bare number such as 4060 is never a price on its own.
+Anything unclear sets `problem`, a question for the user. Nothing is guessed.
 """
 
 from __future__ import annotations
@@ -17,25 +20,47 @@ DEFAULT_SAVED = Decimal("0")
 DEFAULT_RATE = Decimal("16")
 DEFAULT_TENURE = 12
 
-UNITS = {"k": 1_000, "thousand": 1_000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000,
-         "lacs": 100_000, "crore": 10_000_000, "crores": 10_000_000, "cr": 10_000_000}
+# Thousand, lakh and crore in English, romanised Hindi and the 10 Indian languages
+# Bulbul supports (bn, gu, hi, kn, ml, mr, od, pa, ta, te). Indic words are stems,
+# because suffixes attach to them (లక్షల, લાખની) and \b does not work around vowel signs.
+UNIT_WORDS: dict[int, tuple[str, ...]] = {
+    1_000: (r"k\b", r"thousand\b", r"hazaa?r\b", r"hajaa?r\b", r"aa?yiram\b", r"saa?vira\b",
+            r"veyyi\b", "हज\u093c?ार", "হাজার", "ஆயிர", "వేల", "వెయ్య", "ಸಾವಿರ", "ആയിര",
+            "હજાર", "ਹਜ\u0a3c?ਾਰ", "ହଜାର"),
+    100_000: (r"lakhs?\b", r"laakh\b", r"lacs?\b", "लाख", "লাখ", "লক্ষ", "இ?லட்ச", "లక్ష", "ಲಕ್ಷ",
+              "ലക്ഷ", "લાખ", "ਲੱਖ", "ଲକ୍ଷ"),
+    10_000_000: (r"crores?\b", r"cr\b", r"karod\b", r"karor\b", "करोड", "কোটি", "கோடி", "కోటి",
+                 "ಕೋಟಿ", "കോടി", "કરોડ", "ਕਰੋੜ", "କୋଟି"),
+}
+UNIT_TABLE = [(re.compile(w), mult) for mult, words in UNIT_WORDS.items() for w in words]
+UNIT = "|".join(w for words in UNIT_WORDS.values() for w in words)
+CUR_BEFORE = r"(?:₹|\brs\.?|\binr\b)"
+CUR_AFTER = (r"(?:rupees?\b|rupa[iy]y?e\b|rupay\b|rs\b|inr\b|रुप|রুপ|টাকা|ரூபா|రూపా|ರೂಪಾ|രൂപ|"
+             r"રૂપિ|ਰੁਪ|ଟଙ୍କ)")
 NUM = r"\d+(?:,\d+)*(?:\.\d+)?"
+
 MONEY = re.compile(
-    rf"(?P<cur>₹|\brs\.?|\binr\b)?\s*(?P<num>{NUM})"
-    r"(?:\s*(?P<unit>k|thousand|lakhs?|lacs?|crores?|cr)\b)?"
-    r"(?P<cur2>\s*(?:rupees|rs\b|inr\b))?",
-    re.IGNORECASE,
-)
-NOT_MONEY_AFTER = re.compile(r"\s*(?:%|percent|per cent|months?|mos?\b|years?|yrs?|days?|weeks?)",
-                             re.IGNORECASE)
-RATE = re.compile(rf"(?P<num>{NUM})\s*(?:%|percent\b|per cent\b)", re.IGNORECASE)
-TENURE = re.compile(r"(?P<num>\d+)\s*-?\s*(?P<unit>months?|mos?|years?|yrs?)\b", re.IGNORECASE)
-EMI_WORDS = re.compile(r"\b(?:emi|emis|loan|instal+ments?|tenure|no.cost)\b", re.IGNORECASE)
+    rf"(?P<cur>{CUR_BEFORE})?\s*(?P<num>{NUM})(?:\s*(?P<unit>{UNIT}))?(?P<cur2>\s*{CUR_AFTER})?")
+RANGE = re.compile(rf"{NUM}\s*(?:{UNIT})?\s*(?:-|–|—|\bto\b|\bor\b|\bse\b|से)\s*{CUR_BEFORE}?\s*{NUM}")
+NOT_MONEY_AFTER = re.compile(r"\s*(?:%|percent|per cent|months?|mos?\b|years?|yrs?|days?|weeks?)")
+MONTHLY_AFTER = re.compile(
+    r"\s*(?:(?:a|per|each|every|/|har|prati|प्रति|हर)\s*)?"
+    r"(?:month|mo\b|mahin|mahine|महीन|महिन|माह|মাস|மாத|నెల|ತಿಂಗಳ|മാസ|મહિન|ਮਹੀਨ|ମାସ)"
+    r"|\s*(?:monthly|p\.?m\.?\b)")
+INCOME_BEFORE = re.compile(
+    r"(?:earn|earns|earning|salary|income|stipend|make|making|kamata|kamati|kamaata)"
+    r"(?:\s+(?:is|of))?\s*$")
 SAVED_BEFORE = re.compile(
-    r"(?:\bsaved|\balready(?:\s+have)?|\bsavings(?:\s+of)?|\bhave(?:\s+saved)?|\bgot)\s*(?:of\s*)?$",
-    re.IGNORECASE,
-)
-SAVED_AFTER = re.compile(r"^\s*(?:saved|already saved|in savings)\b", re.IGNORECASE)
+    r"(?:\bsaved|\balready(?:\s+have)?|\bsavings(?:\s+of)?|\bhave(?:\s+saved)?|\bgot)\s*(?:of\s*)?$")
+SAVED_AFTER = re.compile(r"\s*(?:saved|already saved|in savings)\b")
+RATE = re.compile(rf"(?P<num>{NUM})\s*(?:%|percent\b|per cent\b)")
+TENURE = re.compile(r"(?P<num>\d+)\s*-?\s*(?P<unit>months?|mos?|years?|yrs?)\b")
+TENURE_RANGE = re.compile(r"\d+\s*(?:-|–|—|\bto\b|\bor\b)\s*\d+\s*-?\s*(?:months?|mos?|years?|yrs?)\b")
+EMI_WORDS = re.compile(r"\b(?:emi|emis|loan|instal+ments?|tenure|no.cost)\b")
+
+ASK_PRICE = "What is the price? Please say it in your goal, for example ₹60,000 or 60k."
+ASK_ONE_PRICE = "Please give one price, not a range or a choice. What is the price?"
+ASK_SAVED = "How much have you already saved? Please say it once, for example ₹10,000 or 10k."
 
 
 class Money(BaseModel):
@@ -43,6 +68,9 @@ class Money(BaseModel):
     start: int
     end: int
     saved: bool = False
+    monthly: bool = False
+    income: bool = False
+    in_range: bool = False
 
 
 class GoalFacts(BaseModel):
@@ -59,67 +87,105 @@ def ascii_digits(text: str) -> str:
     return "".join(str(unicodedata.digit(c)) if c.isdigit() and not c.isascii() else c for c in text)
 
 
+def normalise(text: str) -> str:
+    """NFC, ASCII digits, single spaces, case-folded. Both goal and pointers go through this."""
+    return " ".join(ascii_digits(unicodedata.normalize("NFC", text)).casefold().split())
+
+
 def _whole(value: Decimal) -> Decimal:
     return value.to_integral_value() if value == value.to_integral_value() else value
 
 
-def parse_money(text: str) -> list[Money]:
-    text = ascii_digits(text)
+def _multiplier(unit: str) -> int:
+    return next((mult for pattern, mult in UNIT_TABLE if pattern.match(unit)), 1)
+
+
+def parse_money(text: str, *, allow_bare: bool = False) -> list[Money]:
+    """Amounts in already-normalised or raw text. Bare numbers count only with allow_bare."""
+    text = normalise(text)
+    ranges = [m.span() for m in RANGE.finditer(text)]
     found: list[Money] = []
     for m in MONEY.finditer(text):
-        num = m.group("num")
-        unit = (m.group("unit") or "").lower()
-        marked = bool(m.group("cur") or m.group("cur2") or unit)
-        value = Decimal(num.replace(",", "")) * UNITS.get(unit, 1)
-        if not marked:
-            if NOT_MONEY_AFTER.match(text, m.end()):
-                continue
-            plain_year = "," not in num and "." not in num and 1900 <= value <= 2100
-            if value < 1000 or plain_year:
-                continue
-        saved = bool(SAVED_BEFORE.search(text[max(0, m.start() - 25):m.start()])
-                     or SAVED_AFTER.match(text[m.end():]))
-        found.append(Money(value=_whole(value), start=m.start(), end=m.end(), saved=saved))
+        num, unit = m.group("num"), m.group("unit") or ""
+        marked = bool(m.group("cur") or m.group("cur2") or unit or "," in num)
+        if not marked and (not allow_bare or NOT_MONEY_AFTER.match(text, m.end())):
+            continue
+        value = Decimal(num.replace(",", "")) * _multiplier(unit)
+        if value <= 0:
+            continue
+        before, after = text[max(0, m.start() - 25):m.start()], text[m.end():]
+        found.append(Money(
+            value=_whole(value), start=m.start(), end=m.end(),
+            saved=bool(SAVED_BEFORE.search(before) or SAVED_AFTER.match(after)),
+            monthly=bool(MONTHLY_AFTER.match(after)),
+            income=bool(INCOME_BEFORE.search(before)),
+            in_range=any(s < m.end() and m.start() < e for s, e in ranges),
+        ))
     return found
 
 
-def extract_facts(text: str) -> GoalFacts:
-    from resolute.narrate import format_inr
+def read_pointer(goal: str, pointer: str, *, ask: str, ask_one: str) -> tuple[Decimal | None, str | None]:
+    """Read the amount in `pointer`, which must be a copy of words in the goal."""
+    goal, text = normalise(goal), normalise(pointer)
+    at = goal.find(text) if text else -1
+    if at < 0:
+        return None, f"I couldn't find that amount in your words. {ask}"
+    end = at + len(text)
+    if RANGE.search(text) or any(s < end and at < e for s, e in (r.span() for r in RANGE.finditer(goal))):
+        return None, ask_one
+    amounts = parse_money(text, allow_bare=True)
+    values = {m.value for m in amounts}
+    if len(values) != 1:
+        return None, ask if not values else ask_one
+    if any(m.monthly for m in amounts) or MONTHLY_AFTER.match(goal, end):
+        return None, f"That looks like a monthly amount, not a total. {ask}"
+    return values.pop(), None
 
-    clean = ascii_digits(text)
-    money = parse_money(clean)
-    prices = sorted({m.value for m in money if not m.saved})
-    saved = sorted({m.value for m in money if m.saved})
-    rates = sorted({_whole(Decimal(m.group("num").replace(",", ""))) for m in RATE.finditer(clean)})
+
+def _from_text(money: list[Money]) -> tuple[Decimal | None, str | None]:
+    candidates = [m for m in money if not (m.saved or m.monthly or m.income)]
+    if any(m.in_range for m in candidates):
+        return None, ASK_ONE_PRICE
+    values = sorted({m.value for m in candidates})
+    if len(values) == 1:
+        return values[0], None
+    return None, ASK_PRICE if not values else ASK_ONE_PRICE
+
+
+def extract_facts(text: str, *, price_text: str | None = None,
+                  saved_text: str | None = None) -> GoalFacts:
+    goal = normalise(text)
+    money = parse_money(goal)
+    if price_text is not None:
+        target, problem = read_pointer(goal, price_text, ask=ASK_PRICE, ask_one=ASK_ONE_PRICE)
+    else:
+        target, problem = _from_text(money)
+
+    if saved_text is not None:
+        saved, saved_problem = read_pointer(goal, saved_text, ask=ASK_SAVED, ask_one=ASK_SAVED)
+    else:
+        found = sorted({m.value for m in money if m.saved and not m.monthly})
+        saved, saved_problem = (found[0], None) if len(found) == 1 else (None, ASK_SAVED if found else None)
+
+    rates = sorted({_whole(Decimal(m.group("num").replace(",", ""))) for m in RATE.finditer(goal)})
     tenures: set[int] = set()
-    if EMI_WORDS.search(clean):
-        for m in TENURE.finditer(clean):
+    if EMI_WORDS.search(goal):
+        for m in TENURE.finditer(goal):
             n = int(m.group("num"))
-            tenures.add(n * 12 if m.group("unit").lower().startswith("y") else n)
+            tenures.add(n * 12 if m.group("unit").startswith("y") else n)
 
-    problem = None
-    if not prices:
-        problem = "What is the price? Please say it in your goal, for example ₹60,000 or 60k."
-    elif len(prices) > 1:
-        shown = ", ".join(format_inr(p) for p in prices)
-        problem = f"I found more than one price ({shown}). Which one is the price? Please say it once."
-    elif len(saved) > 1:
-        problem = "I found more than one amount saved. How much have you saved? Please say it once."
-    elif len(rates) > 1:
+    problem = problem or saved_problem
+    if not problem and len(rates) > 1:
         problem = "I found more than one interest rate. Which one should I use? Please say it once."
-    elif len(tenures) > 1:
+    if not problem and (len(tenures) > 1 or (EMI_WORDS.search(goal) and TENURE_RANGE.search(goal))):
         problem = "I found more than one EMI length. How many months? Please say it once."
 
-    defaults = []
-    if not saved:
-        defaults.append("already_saved")
-    if not rates:
-        defaults.append("annual_rate_percent")
-    if not tenures:
-        defaults.append("tenure_months")
+    defaults = [name for name, given in (("already_saved", saved is not None),
+                                         ("annual_rate_percent", len(rates) == 1),
+                                         ("tenure_months", len(tenures) == 1)) if not given]
     return GoalFacts(
-        target=prices[0] if len(prices) == 1 else None,
-        already_saved=saved[0] if len(saved) == 1 else DEFAULT_SAVED,
+        target=target,
+        already_saved=saved if saved is not None else DEFAULT_SAVED,
         annual_rate_percent=rates[0] if len(rates) == 1 else DEFAULT_RATE,
         tenure_months=next(iter(tenures)) if len(tenures) == 1 else DEFAULT_TENURE,
         defaults=defaults,

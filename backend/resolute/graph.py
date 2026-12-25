@@ -96,7 +96,7 @@ def build_graph(llm: LLM) -> StateGraph:
             goal = await llm.chat_json(prompts.intake_messages(s["goal_text"]), GoalIntake, max_tokens=1500)
         except SarvamError as exc:
             return _end(s, "error", f"I couldn't understand the goal: {exc}")
-        facts = extract_facts(s["goal_text"])
+        facts = extract_facts(s["goal_text"], price_text=goal.price_text, saved_text=goal.saved_text)
         out = {"goal": goal.model_dump(mode="json"), "facts": facts.model_dump(mode="json"),
                "steps": s["steps"] + 1,
                "events": [ev("goal_understood", title=goal.title, goal_type=goal.goal_type,

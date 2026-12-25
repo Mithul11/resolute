@@ -23,8 +23,8 @@ from resolute.redact import redact
 from resolute.sarvam import SarvamClient
 
 GOAL = {"title": "Buy a laptop", "goal_type": "purchase", "deadline": None,
-        "language": "en-IN", "missing_facts": []}
-RESEARCH = {**GOAL, "title": "Research renewable energy", "goal_type": "research"}
+        "language": "en-IN", "missing_facts": [], "price_text": "₹60,000", "saved_text": None}
+RESEARCH = {**GOAL, "title": "Research renewable energy", "goal_type": "research", "price_text": None}
 
 
 def t(id, tool, deps=(), args="{}"):
@@ -274,7 +274,7 @@ def test_goal_without_statement_is_unsupported_without_planning():
 
 @pytest.mark.parametrize("text", ["I want a laptop", "a laptop for 60k or 80k"])
 def test_unclear_price_stops_and_asks(sample_bytes, text):
-    fake = FakeSarvam(GoalIntake=[GOAL])
+    fake = FakeSarvam(GoalIntake=[{**GOAL, "price_text": None}])
     runner, _, approval = run_goal(fake, text, sample_bytes)
     assert approval is None and runner.result["status"] == "needs_input"
     assert "price" in runner.result["message"].lower()
@@ -289,3 +289,28 @@ def test_step_limit_stops_cleanly(sample_bytes):
     assert runner.result["status"] == "step_limit"
     assert "5-step limit" in runner.result["message"]
     assert types(events)[-1] == "run_finished"
+
+
+# ---------- the LLM points to the price; code reads it ----------
+
+def test_llm_pointer_to_a_bare_price_is_read_by_code(sample_bytes):
+    goal = {**GOAL, "price_text": "60000"}
+    fake = FakeSarvam(GoalIntake=[goal], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY])
+    runner, _, approval = run_goal(fake, "I want a 60000 laptop", sample_bytes)
+    assert runner.result["status"] == "done"
+    assert {v["name"]: v["shown"] for v in approval["values"]}["price"] == "₹60,000"
+
+
+@pytest.mark.parametrize("price_text", ["₹55,000", "about sixty thousand"])
+def test_llm_pointer_not_in_the_users_words_asks(sample_bytes, price_text, calls):
+    fake = FakeSarvam(GoalIntake=[{**GOAL, "price_text": price_text}])
+    runner, _, approval = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
+    assert approval is None and runner.result["status"] == "needs_input"
+    assert fake.names() == ["GoalIntake"] and calls == {}
+
+
+def test_intake_asks_the_llm_for_price_and_saved_text(sample_bytes):
+    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY])
+    run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
+    schema = json.loads(fake.requests[0])["response_format"]["json_schema"]["schema"]
+    assert {"price_text", "saved_text"} <= set(schema["properties"])

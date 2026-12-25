@@ -33,8 +33,13 @@ def intake_messages(goal_text: str) -> list[dict[str, str]]:
         {"role": "system", "content": (
             "Turn the user's goal into a structured goal. goal_type is purchase when they want to "
             "buy something, saving when they want to save money, research when they want "
-            "information or a report, otherwise other. Do not write any amounts: code reads them "
-            "from the user's words. " + DATA_RULE)},
+            "information or a report, otherwise other. Do not write amounts anywhere else: code reads them "
+            "from the user's words. "
+            "price_text: copy, character for character, the words where the user states the "
+            "price of the thing they want, such as \"₹60,000\" or \"60 hazar\"; null if they did "
+            "not say a price. saved_text: the same for money they have already saved; null if not "
+            "said. Never write a number the user did not write, never convert or calculate, and "
+            "never point to income or a monthly amount. " + DATA_RULE)},
         {"role": "user", "content": goal_text},
     ]
 

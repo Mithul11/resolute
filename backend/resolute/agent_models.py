@@ -19,13 +19,19 @@ def _real_text(value: str) -> str:
 
 
 class GoalIntake(BaseModel):
-    """Structured goal (G1). It has no amounts: code reads those from the user's words."""
+    """Structured goal (G1). The LLM only points to amounts; code checks and reads them."""
 
     title: str = Field(description="Short title of the goal, in the user's language")
     goal_type: Literal["purchase", "saving", "research", "other"]
     deadline: str | None = Field(description="Deadline exactly as the user said it, or null")
     language: str = Field(description="Language of the user's words as a code such as en-IN or hi-IN")
     missing_facts: list[str] = Field(description="Facts the user did not give that the goal needs")
+    price_text: str | None = Field(
+        default=None,
+        description="The user's words that state the price, copied exactly, or null if not said")
+    saved_text: str | None = Field(
+        default=None,
+        description="The user's words that state money already saved, copied exactly, or null")
 
     @field_validator("title")
     @classmethod
