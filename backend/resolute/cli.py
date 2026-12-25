@@ -4,19 +4,21 @@
         --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
 
 Prints every event, asks you to approve the plan, then prints the verified result.
+On start it first resumes any run the last program left unfinished.
 """
 
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from resolute.config import load_settings
-from resolute.graph import Choices, Runner
+from resolute.db import DatabaseError
+from resolute.persistence import open_persistence, run_async
+from resolute.runner import Choices, Runner, resume_unfinished
 from resolute.sarvam import SarvamClient, SarvamError
 from resolute.statement import StatementError
 
@@ -34,7 +36,7 @@ def _cut(text: str) -> tuple[str, Decimal]:
 
 def parse_args(argv: list[str]) -> tuple[argparse.Namespace, Choices]:
     p = argparse.ArgumentParser(prog="python -m resolute.cli", description="Run one goal.")
-    p.add_argument("goal", help="the goal in your own words")
+    p.add_argument("goal", nargs="?", help="the goal in your own words; leave out to only resume")
     p.add_argument("statement", nargs="?", help="bank statement CSV")
     p.add_argument("--cut", action="append", type=_cut, default=[],
                    help='monthly cut for a flexible category, such as "Food delivery=2500"')
@@ -62,35 +64,60 @@ def _show_approval(req: dict) -> None:
         print(f"  {v['name']}: {v['shown']}  ({v['source']})")
 
 
-async def main(argv: list[str]) -> int:
-    args, choices = parse_args(argv)
-    statement = Path(args.statement).read_bytes() if args.statement else None
-    async with SarvamClient(load_settings()) as llm:
-        runner = Runner(llm, on_event=lambda e: print(render(e), flush=True))
-        try:
-            await runner.start(args.goal, statement, choices)
-        except StatementError as exc:
-            print(f"Can't read the statement: {exc}")
-            return 2
-        if runner.awaiting is not None:
-            _show_approval(runner.awaiting)
-            approved = args.yes or input("\nApprove this plan? [y/N] ").strip().lower() in ("y", "yes")
-            await runner.resume(approve=approved)
-    result = runner.result or {}
+def _ask(req: dict, auto_yes: bool) -> bool:
+    _show_approval(req)
+    return auto_yes or input("\nApprove this plan? [y/N] ").strip().lower() in ("y", "yes")
+
+
+def _print_result(result: dict | None) -> None:
+    result = result or {}
     print(f"\nStatus: {result.get('status')}\n\n{result.get('message', '')}")
     for tid, t in (result.get("tasks") or {}).items():
         checks = ", ".join(f"{e['name']} {'passed' if e['passed'] else 'FAILED'}" for e in t["evidence"])
-        print(f"\n{tid} {t['tool']}: {t['status']}" + (f"\n  checks: {checks}" if checks else ""))
-    return 0 if result.get("status") == "done" else 1
+        print(f"\n{tid} {t['tool']}: {t['status']} (attempt {t['attempt']})"
+              + (f"\n  checks: {checks}" if checks else ""))
+
+
+async def main(argv: list[str]) -> int:
+    args, choices = parse_args(argv)
+    statement = Path(args.statement).read_bytes() if args.statement else None
+    settings = load_settings()
+    show = lambda e: print(render(e), flush=True)  # noqa: E731
+    async with open_persistence(settings.database_url) as (store, saver, saved):
+        if not saved:
+            print("No DATABASE_URL in .env: this run is kept in memory and can't be resumed.")
+        async with SarvamClient(settings) as llm:
+            unfinished = store.unfinished_goals() if saved else []
+            if unfinished:
+                print(f"Resuming {len(unfinished)} unfinished run(s) from last time.")
+            for resumed in await resume_unfinished(llm, store, saver, on_event=show,
+                                                   ask_approval=lambda req: _ask(req, args.yes)):
+                _print_result(resumed.result)
+            if args.goal is None:
+                return 0
+            runner = Runner(llm, store=store, checkpointer=saver, on_event=show)
+            try:
+                await runner.start(args.goal, statement, choices)
+            except StatementError as exc:
+                print(f"Can't read the statement: {exc}")
+                return 2
+            if runner.awaiting is not None:
+                await runner.resume(approve=_ask(runner.awaiting, args.yes))
+    _print_result(runner.result)
+    return 0 if (runner.result or {}).get("status") == "done" else 1
 
 
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     try:
-        sys.exit(asyncio.run(main(sys.argv[1:])))
+        sys.exit(run_async(main(sys.argv[1:])))
     except SarvamError as exc:
         print(f"Sarvam error: {exc}")
         sys.exit(3)
+    except (DatabaseError, ValueError) as exc:  # messages never hold DATABASE_URL
+        print(f"Database error: {exc}")
+        sys.exit(4)
     except KeyboardInterrupt:
+        print("\nStopped. Run the command again to resume unfinished runs.")
         sys.exit(130)

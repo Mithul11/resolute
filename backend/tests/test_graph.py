@@ -18,7 +18,7 @@ import pytest
 import resolute.graph as graph_mod
 import resolute.tools as tools_mod
 from resolute.config import Settings
-from resolute.graph import Choices, Runner
+from resolute.runner import Choices, Runner
 from resolute.redact import redact
 from resolute.sarvam import SarvamClient
 

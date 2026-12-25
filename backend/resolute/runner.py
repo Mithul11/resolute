@@ -1,0 +1,149 @@
+"""Runs goals through the graph and keeps the goals table in step (G11).
+
+A goal's id is its LangGraph thread id, so a restarted program finds a run by
+looking in the goals table, then loads its checkpoint. Runs waiting for
+approval show their plan again; runs that were cut off continue from their
+last checkpoint (resume_unfinished).
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.errors import GraphRecursionError
+from langgraph.types import Command
+
+from resolute.db import Store
+from resolute.graph import LLM, State, build_graph, ev
+from resolute.statement import read_statement
+from resolute.tools import Choices
+from resolute.verify import count_data_rows
+
+__all__ = ["MAX_STEPS", "Choices", "Runner", "resume_unfinished"]
+
+MAX_STEPS = 25  # CLAUDE.md rule 7
+LIMIT_STEP = 1_000_000  # events table step for the runner's own step-limit event
+
+
+class Runner:
+    """One goal. `awaiting` holds the approval request while paused; `result` the final state."""
+
+    def __init__(self, llm: LLM, *, store: Store | None = None,
+                 checkpointer: BaseCheckpointSaver | None = None, goal_id: str | None = None,
+                 max_steps: int = MAX_STEPS, on_event: Callable[[dict], None] | None = None,
+                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
+        self.store = store or Store.in_memory()
+        self.graph = build_graph(llm, self.store, sleep).compile(
+            checkpointer=checkpointer or InMemorySaver())
+        self.goal_id = goal_id
+        self.max_steps = max_steps
+        self.on_event = on_event
+        self.awaiting: dict | None = None
+        self.result: dict | None = None
+
+    @property
+    def config(self) -> dict:
+        return {"configurable": {"thread_id": self.goal_id}}
+
+    async def start(self, goal_text: str, statement: bytes | None, choices: Choices,
+                    session_id: str | None = None) -> list[dict]:
+        # Read and redact first, so a bad file fails before anything is saved.
+        transactions = read_statement(statement) if statement else []
+        rows = count_data_rows(statement) if statement else 0
+        self.goal_id = self.store.create_goal(session_id or self.store.create_session(), goal_text)
+        state: State = {
+            "goal_id": self.goal_id, "goal_text": goal_text, "has_statement": bool(transactions),
+            "transactions": [t.model_dump(mode="json") for t in transactions],
+            "file_row_count": rows, "choices": choices.model_dump(mode="json"), "tasks": {},
+            "outputs": {}, "retry_reasons": {}, "fatal": None, "current": None,
+            "status": "running", "message": "", "steps": 0, "events": [],
+        }
+        return await self._drive(state)
+
+    async def resume(self, *, approve: bool) -> list[dict]:
+        self.store.set_goal(self.goal_id, status="running")
+        return await self._drive(Command(resume={"approve": approve}))
+
+    async def continue_run(self) -> list[dict]:
+        """Carry on from the last checkpoint after the program was stopped."""
+        return await self._drive(None)
+
+    async def load(self) -> str:
+        """'awaiting', 'unfinished', 'finished' or 'missing' (no checkpoint for this goal)."""
+        snapshot = await self.graph.aget_state(self.config)
+        if snapshot.interrupts:
+            self.awaiting = snapshot.interrupts[0].value
+            return "awaiting"
+        if snapshot.next:
+            return "unfinished"
+        if snapshot.values:
+            self.result = snapshot.values
+            return "finished"
+        return "missing"
+
+    def _emit(self, events: list[dict], event: dict) -> None:
+        events.append(event)
+        if self.on_event:
+            self.on_event(event)
+
+    async def _drive(self, graph_input: Any) -> list[dict]:
+        before = (await self.graph.aget_state(self.config)).values or {}
+        budget = self.max_steps - before.get("steps", 0)
+        config = {**self.config, "recursion_limit": max(budget, 1)}
+        events: list[dict] = []
+        try:
+            async for chunk in self.graph.astream(graph_input, config, stream_mode="updates"):
+                for node, update in chunk.items():
+                    if not node.startswith("__") and update:
+                        for event in update.get("events", []):  # already saved by the node
+                            self._emit(events, event)
+        except GraphRecursionError:
+            message = (f"Stopped: the run reached its {self.max_steps}-step limit before finishing. "
+                       "Nothing more will run; verified work is kept.")
+            values = (await self.graph.aget_state(self.config)).values
+            self.awaiting = None
+            self.result = {**values, "status": "step_limit", "message": message}
+            self.store.set_goal(self.goal_id, status="step_limit")
+            event = ev("run_finished", status="step_limit", message=message)
+            self.store.add_events(self.goal_id, LIMIT_STEP, [event])
+            self._emit(events, event)
+            return events
+        snapshot = await self.graph.aget_state(self.config)
+        if snapshot.interrupts:
+            self.awaiting, self.result = snapshot.interrupts[0].value, None
+            self.store.set_goal(self.goal_id, status="awaiting_approval")
+        else:
+            self.awaiting, self.result = None, snapshot.values
+            self.store.set_goal(self.goal_id, status=snapshot.values.get("status", "error"))
+        return events
+
+
+async def resume_unfinished(llm: LLM, store: Store, checkpointer: BaseCheckpointSaver, *,
+                            ask_approval: Callable[[dict], bool],
+                            on_event: Callable[[dict], None] | None = None,
+                            sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> list[Runner]:
+    """Finish every run the last program left running or waiting for approval."""
+    runners = []
+    for goal_id in store.unfinished_goals():
+        runner = Runner(llm, store=store, checkpointer=checkpointer, goal_id=goal_id,
+                        on_event=on_event, sleep=sleep)
+        state = await runner.load()
+        if state == "awaiting":
+            await runner.resume(approve=ask_approval(runner.awaiting))
+        elif state == "unfinished":
+            await runner.continue_run()
+        elif state == "finished":
+            store.set_goal(goal_id, status=runner.result.get("status", "error"))
+        else:
+            store.set_goal(goal_id, status="error")
+            store.add_events(goal_id, LIMIT_STEP, [ev(
+                "run_finished", status="error",
+                message="This run stopped before anything was saved, so it can't continue. "
+                        "Please start the goal again.")])
+            continue
+        runners.append(runner)
+    return runners

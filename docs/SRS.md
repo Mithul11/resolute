@@ -176,13 +176,14 @@ Every failure, retry and choice is shown to the user and saved.
 | `sessions` | id, created_at, runs_today |
 | `goals` | id, session_id, text, structured (JSON), language, status, created_at |
 | `tasks` | id, goal_id, position, title, tool, args (JSON), depends_on (JSON), done_when, status |
-| `attempts` | id, task_id, number, status, output (JSON), error, started_at, ended_at |
+| `attempts` | id, task_id, number, status, reason, output (JSON), error, started_at, ended_at |
 | `evidence` | id, attempt_id, check_name, passed, detail |
 | `approvals` | id, goal_id, task_id, kind, payload (JSON), decision, decided_at |
 | `artifacts` | id, task_id, filename, mime, content (bytes) |
-| `events` | id, goal_id, type, data (JSON), created_at |
+| `events` | id, goal_id, step, seq, type, data (JSON), created_at |
 
-- `attempts` has a unique constraint on `(task_id, number)`
+- `attempts` has a unique constraint on `(task_id, number)`; `reason` says why an attempt is a rerun
+- `events` has a unique constraint on `(goal_id, step, seq)`, so a step that runs again after a crash saves nothing twice
 - Files are saved in Postgres, because free hosts can erase their disk on restart
 - The statement is kept only as redacted transactions. "Delete my data" removes everything for the session
 - LangGraph checkpoints use their own tables

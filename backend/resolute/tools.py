@@ -24,7 +24,26 @@ from resolute.verify import CheckResult, check_analyze_spending, check_compare_f
 
 
 class ToolError(Exception):
-    """The tool could not run. The message is safe to show."""
+    """The tool could not run. The message is safe to show. Not retried."""
+
+
+class TransientToolError(ToolError):
+    """Timeout, 429 or 503: retried at most twice, after 2 s then 4 s (SRS section 8)."""
+
+
+class FatalToolError(ToolError):
+    """Bad key (401, 403) or finished credits (402): the run stops; retrying can't help."""
+
+
+def error_for_status(status: int, service: str) -> ToolError:
+    """The error a tool should raise for an HTTP status from `service`."""
+    if status in (429, 503):
+        return TransientToolError(f"{service} is busy (HTTP {status}).")
+    if status == 402:
+        return FatalToolError(f"{service} credits are finished (HTTP 402).")
+    if status in (401, 403):
+        return FatalToolError(f"{service} rejected the API key (HTTP {status}).")
+    return ToolError(f"{service} returned HTTP {status}.")
 
 
 class AnalyzeArgs(BaseModel):
