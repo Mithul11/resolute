@@ -44,6 +44,13 @@ class Settings(BaseModel):
 
     http_timeout_s: float = Field(default=60.0, gt=0)
 
+    # web app limits (each a daily count, India time); see app/limits.py
+    visitor_daily_limit: int = Field(default=5, ge=0)
+    network_daily_limit: int = Field(default=15, ge=0)
+    app_daily_limit: int = Field(default=150, ge=0)
+    max_parallel_runs: int = Field(default=3, ge=1)
+    trust_proxy: bool = False  # True behind a host's proxy: read the visitor's address from X-Forwarded-For
+
     def require(self, *names: str) -> None:
         """Fail early, by name, when a needed key is empty. Never prints values."""
         missing = []

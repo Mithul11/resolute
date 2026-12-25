@@ -205,6 +205,10 @@ class Store:
             conn.execute(sessions.insert().values(id=sid))
         return sid
 
+    def ensure_session(self, session_id: str) -> None:
+        """The web visitor's session row, created on first use."""
+        self._insert_ignore(sessions, dict(id=session_id, runs_today=0), ["id"])
+
     def delete_session(self, session_id: str) -> None:
         """Delete a session and everything under it (goals, tasks, attempts, events...)."""
         with self.engine.begin() as conn:
@@ -295,6 +299,13 @@ class Store:
         aid = str(uuid5(NAMESPACE_URL, f"resolute/{goal_id}/{key}/{filename}"))
         self._insert_ignore(artifacts, dict(id=aid, task_id=f"{goal_id}:{key}", filename=filename,
                                             mime=mime, content=content), ["id"])
+
+    def artifact(self, goal_id: str, filename: str) -> dict | None:
+        """A file this goal released, by name; None if there is none."""
+        with self.engine.connect() as conn:
+            row = conn.execute(select(artifacts).join(tasks, artifacts.c.task_id == tasks.c.id)
+                               .where((tasks.c.goal_id == goal_id) & (artifacts.c.filename == filename))).first()
+        return dict(row._mapping) if row else None
 
     def add_events(self, goal_id: str, step: int, new: list[dict]) -> list[dict]:
         """Save events before they are shown. Saving the same step again adds nothing."""

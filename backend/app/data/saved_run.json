@@ -1,0 +1,905 @@
+{
+ "label": "Saved run: a real run kept for when today's limit is reached. Not live.",
+ "saved_at": "2026-12-25T16:47:58+00:00",
+ "view": {
+  "id": "2f4ca167-79ad-423f-a040-875f702118f8",
+  "goal": "I want a ₹60,000 laptop",
+  "status": "done",
+  "busy": false,
+  "awaiting": null,
+  "tasks": [
+   {
+    "id": "t1",
+    "title": "Read your statement: income, spending and surplus",
+    "tool": "analyze_spending",
+    "status": "verified",
+    "attempt": 1,
+    "error": null,
+    "release": null,
+    "checks": [
+     {
+      "name": "row_count",
+      "passed": true,
+      "detail": "file rows 71, read 71, summary 71"
+     },
+     {
+      "name": "total_debits",
+      "passed": true,
+      "detail": "debits added directly 78000, summary 78000"
+     },
+     {
+      "name": "category_totals",
+      "passed": true,
+      "detail": "categories add up to 78000, debits added directly 78000"
+     },
+     {
+      "name": "monthly_figures",
+      "passed": true,
+      "detail": "income 32000, spend 26000 over 3 full months"
+     }
+    ]
+   },
+   {
+    "id": "t2",
+    "title": "Compare three ways to pay for the goal",
+    "tool": "compare_futures",
+    "status": "verified",
+    "attempt": 1,
+    "error": null,
+    "release": null,
+    "checks": [
+     {
+      "name": "remaining",
+      "passed": true,
+      "detail": "price 60000 - saved 0 = 60000; got 60000"
+     },
+     {
+      "name": "change_nothing_monthly",
+      "passed": true,
+      "detail": "surplus 6000; got 6000"
+     },
+     {
+      "name": "change_nothing_months",
+      "passed": true,
+      "detail": "after 9 months 54000, after 10 months 60000, need 60000"
+     },
+     {
+      "name": "cut_spending_monthly",
+      "passed": true,
+      "detail": "cut 3000, monthly 9000; got 3000, 9000"
+     },
+     {
+      "name": "cut_spending_months",
+      "passed": true,
+      "detail": "after 6 months 54000, after 7 months 63000, need 60000"
+     },
+     {
+      "name": "emi_terms",
+      "passed": true,
+      "detail": "rate 16, months 12"
+     },
+     {
+      "name": "emi_balance",
+      "passed": true,
+      "detail": "balance after 12 payments of 5443.851471552479301864676905: -1.520E-21"
+     },
+     {
+      "name": "emi_interest",
+      "passed": true,
+      "detail": "interest added month by month 5326.217658629751622376121347; extra_interest 5326.21765862975162237612286"
+     },
+     {
+      "name": "emi_total_paid",
+      "passed": true,
+      "detail": "total paid 65326.21765862975162237612286"
+     },
+     {
+      "name": "emi_fits",
+      "passed": true,
+      "detail": "fits True; got True"
+     },
+     {
+      "name": "shown_only_when_reachable",
+      "passed": true,
+      "detail": "plan takes 7 months; feature shown: True"
+     },
+     {
+      "name": "first_month",
+      "passed": true,
+      "detail": "start month 2027-01-01"
+     },
+     {
+      "name": "delay_choices",
+      "passed": true,
+      "detail": "delays [1, 3, 6]"
+     },
+     {
+      "name": "start_now_finish",
+      "passed": true,
+      "detail": "7 months from 2027-01-01 ends 2027-07-01; got 2027-07-01"
+     },
+     {
+      "name": "later_finish",
+      "passed": true,
+      "detail": "1 months later is 2027-08-01; got 2027-08-01"
+     },
+     {
+      "name": "avoidable_spending",
+      "passed": true,
+      "detail": "1 months of 3000 cuts is 3000; got 3000"
+     },
+     {
+      "name": "assumption_shown",
+      "passed": true,
+      "detail": "assumption 'Assumes nothing is saved while you wait.'"
+     },
+     {
+      "name": "start_now_finish",
+      "passed": true,
+      "detail": "7 months from 2027-01-01 ends 2027-07-01; got 2027-07-01"
+     },
+     {
+      "name": "later_finish",
+      "passed": true,
+      "detail": "3 months later is 2027-10-01; got 2027-10-01"
+     },
+     {
+      "name": "avoidable_spending",
+      "passed": true,
+      "detail": "3 months of 3000 cuts is 9000; got 9000"
+     },
+     {
+      "name": "assumption_shown",
+      "passed": true,
+      "detail": "assumption 'Assumes nothing is saved while you wait.'"
+     },
+     {
+      "name": "start_now_finish",
+      "passed": true,
+      "detail": "7 months from 2027-01-01 ends 2027-07-01; got 2027-07-01"
+     },
+     {
+      "name": "later_finish",
+      "passed": true,
+      "detail": "6 months later is 2028-01-01; got 2028-01-01"
+     },
+     {
+      "name": "avoidable_spending",
+      "passed": true,
+      "detail": "6 months of 3000 cuts is 18000; got 18000"
+     },
+     {
+      "name": "assumption_shown",
+      "passed": true,
+      "detail": "assumption 'Assumes nothing is saved while you wait.'"
+     }
+    ]
+   },
+   {
+    "id": "t3",
+    "title": "Search current prices within your budget",
+    "tool": "search_prices",
+    "status": "verified",
+    "attempt": 1,
+    "error": null,
+    "release": null,
+    "checks": [
+     {
+      "name": "offers_found",
+      "passed": true,
+      "detail": "11 offers kept; need 2"
+     },
+     {
+      "name": "query_from_code",
+      "passed": true,
+      "detail": "query 'laptop under 60000 price in India'"
+     },
+     {
+      "name": "https_links",
+      "passed": true,
+      "detail": "every link is https"
+     },
+     {
+      "name": "names_on_page",
+      "passed": true,
+      "detail": "names found in their page text: [True, True, True, True, True, True, True, True, True, True, True]"
+     },
+     {
+      "name": "prices_on_page",
+      "passed": true,
+      "detail": "prices read back from their page text: [True, True, True, True, True, True, True, True, True, True, True]"
+     },
+     {
+      "name": "price_follows_name",
+      "passed": true,
+      "detail": "each price follows its name: [True, True, True, True, True, True, True, True, True, True, True]"
+     },
+     {
+      "name": "price_band",
+      "passed": true,
+      "detail": "prices ['59990', '58990', '58980', '57990', '57990', '57990', '54899', '43219', '63100', '55990', '55990'] within 30000.0 to 72000.0"
+     },
+     {
+      "name": "budget_labels",
+      "passed": true,
+      "detail": "expected ['within budget', 'within budget', 'within budget', 'within budget', 'within budget', 'within budget', 'within budget', 'within budget', 'over budget', 'within budget', 'within budget']"
+     },
+     {
+      "name": "no_duplicates",
+      "passed": true,
+      "detail": "11 offers, 11 distinct"
+     },
+     {
+      "name": "shown_order",
+      "passed": true,
+      "detail": "8 shown: ['59990', '58990', '58980', '57990', '57990', '57990', '54899', '43219']; pages ['https://adify.store/blog/best-laptop-under-60000-india-2026', 'https://cashkaro.com/blog/best-laptop-under-60000/235568', 'https://hellovenky.com/best-laptops-under-60000-in-india-2026', 'https://thetechvector.in/best-laptop-under-60000-india']"
+     },
+     {
+      "name": "source_labels",
+      "passed": true,
+      "detail": "each price says whether it came from a shop page or an article"
+     }
+    ]
+   },
+   {
+    "id": "t4",
+    "title": "Make a calendar file of monthly saving reminders",
+    "tool": "create_reminders",
+    "status": "verified",
+    "attempt": 1,
+    "error": null,
+    "release": "approved",
+    "checks": [
+     {
+      "name": "plan_matches_futures",
+      "passed": true,
+      "detail": "cut_spending: 9000 a month for 7 months; file plan cut_spending: 9000 for 7"
+     },
+     {
+      "name": "calendar_parses",
+      "passed": true,
+      "detail": "7 events read back"
+     },
+     {
+      "name": "event_count",
+      "passed": true,
+      "detail": "7 events; the plan has 7 months"
+     },
+     {
+      "name": "monthly_dates",
+      "passed": true,
+      "detail": "first [datetime.date(2027, 1, 1)], last [datetime.date(2027, 7, 1)]"
+     },
+     {
+      "name": "amounts_in_reminders",
+      "passed": true,
+      "detail": "every reminder says ₹9,000"
+     }
+    ]
+   }
+  ],
+  "result": {
+   "spending": {
+    "monthly_income": "32000",
+    "monthly_spend": "26000",
+    "monthly_surplus": "6000",
+    "top_categories": [
+     [
+      "Rent",
+      "10000"
+     ],
+     [
+      "Groceries",
+      "4200"
+     ],
+     [
+      "Food delivery",
+      "4000"
+     ],
+     [
+      "Shopping",
+      "2402"
+     ],
+     [
+      "Transport",
+      "2100"
+     ],
+     [
+      "Bills",
+      "1562"
+     ],
+     [
+      "Family",
+      "1000"
+     ],
+     [
+      "Subscriptions",
+      "500"
+     ],
+     [
+      "Bank charges",
+      "236"
+     ]
+    ],
+    "monthly_by_category": {
+     "Rent": "10000",
+     "Family": "1000",
+     "Food delivery": "4000",
+     "Groceries": "4200",
+     "Transport": "2100",
+     "Shopping": "2402",
+     "Subscriptions": "500",
+     "Bills": "1562",
+     "Bank charges": "236"
+    },
+    "subscriptions": [
+     {
+      "merchant": "CINEBOX",
+      "monthly": "299"
+     },
+     {
+      "merchant": "GYMPASS",
+      "monthly": "201"
+     }
+    ]
+   },
+   "futures": {
+    "remaining": "60000",
+    "change_nothing": {
+     "monthly": "6000",
+     "months": 10
+    },
+    "cut_spending": {
+     "monthly": "9000",
+     "months": 7,
+     "cuts": {
+      "Food delivery": "2500"
+     },
+     "subscriptions_cut": "500",
+     "total_cut": "3000"
+    },
+    "emi": {
+     "annual_rate_percent": "16",
+     "tenure_months": 12,
+     "principal": "60000",
+     "emi": "5443.851471552479301864676905",
+     "total_paid": "65326.21765862975162237612286",
+     "extra_interest": "5326.21765862975162237612286",
+     "fits_in_surplus": true
+    },
+    "warnings": [],
+    "notes": [
+     "This compares your options. It is not financial advice.",
+     "The EMI excludes processing fees and GST.",
+     "The interest rate is an assumption you can change, not a quote."
+    ],
+    "price": "60000",
+    "cuts": {
+     "Food delivery": "2500"
+    },
+    "already_saved": "0"
+   },
+   "waiting": {
+    "first": "2027-01-01",
+    "options": [
+     {
+      "delay_months": 1,
+      "start_now_finish": "2027-07-01",
+      "start_later_finish": "2027-08-01",
+      "monthly_cut": "3000",
+      "avoidable_spending": "3000",
+      "assumption": "Assumes nothing is saved while you wait."
+     },
+     {
+      "delay_months": 3,
+      "start_now_finish": "2027-07-01",
+      "start_later_finish": "2027-10-01",
+      "monthly_cut": "3000",
+      "avoidable_spending": "9000",
+      "assumption": "Assumes nothing is saved while you wait."
+     },
+     {
+      "delay_months": 6,
+      "start_now_finish": "2027-07-01",
+      "start_later_finish": "2028-01-01",
+      "monthly_cut": "3000",
+      "avoidable_spending": "18000",
+      "assumption": "Assumes nothing is saved while you wait."
+     }
+    ]
+   },
+   "prices": {
+    "status": "verified",
+    "query": "laptop under 60000 price in India",
+    "checked_at": "2026-12-25T16:47:53.464711+00:00",
+    "target": "60000",
+    "shown": [
+     {
+      "shop": "hellovenky.com",
+      "name": "Acer Aspire 15 AS15-42 (Ryzen 7 7730U/16GB)",
+      "price": "59990",
+      "budget": "within budget",
+      "url": "https://hellovenky.com/best-laptops-under-60000-in-india-2026",
+      "name_text": "Acer Aspire 15 AS15-42 (Ryzen 7 7730U/16GB)",
+      "price_text": "₹59,990",
+      "source": "article",
+      "page_date": null,
+      "excerpt": "very caveats while add to cart and buy now were present — set your pincode on flipkart for accurate delivery dates.) > quick picks: > > best overall: acer aspire 15 as15-42 (ryzen 7 7730u/16gb) — ₹59,990 (4.1★ / 2,072 ratings, 8c/16t chip, 1.79kg)best value: msi modern 14 c7m-062in (ryzen 5 7530u/16gb) — ₹43,219 (4.4★ / 4,795 ratings, 1.4kg, 6c/12t)be",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "adify.store",
+      "name": "ASUS VivoBook Pro 15 OLED",
+      "price": "58990",
+      "budget": "within budget",
+      "url": "https://adify.store/blog/best-laptop-under-60000-india-2026",
+      "name_text": "ASUS VivoBook Pro 15 OLED",
+      "price_text": "₹58,990",
+      "source": "article",
+      "page_date": "July 2026",
+      "excerpt": " content creation become genuinely possible on a laptop budget. quick comparison | laptop | price | processor | gpu | ram | display | --- --- --- | | asus vivobook pro 15 oled | ₹58,990 | ryzen 5 7535hs | rtx 3050 | 16gb | oled 2.8k | | hp victus 15 | ₹55,990 | ryzen 5 7535hs | rtx 3050 | 16gb | 144hz ips | | lenovo ideapad gaming 3 ",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "thetechvector.in",
+      "name": "Acer Aspire 3 A325-42",
+      "price": "58980",
+      "budget": "within budget",
+      "url": "https://thetechvector.in/best-laptop-under-60000-india",
+      "name_text": "Acer Aspire 3 A325-42",
+      "price_text": "₹58,980",
+      "source": "article",
+      "page_date": "15 November 2026",
+      "excerpt": "ec weighed from the research below). it is not a lab benchmark or an aggregated review average. the best laptop under ₹60,000 in india in 2026 is the acer aspire 3 a325-42, at ₹58,980 (listing price on 15 november 2026), the only laptop in this guide under the ceiling, with a 6-core ryzen 5 and 16gb ram, our best pick at that budge",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "adify.store",
+      "name": "Lenovo IdeaPad Gaming 3",
+      "price": "57990",
+      "budget": "within budget",
+      "url": "https://adify.store/blog/best-laptop-under-60000-india-2026",
+      "name_text": "Lenovo IdeaPad Gaming 3",
+      "price_text": "₹57,990",
+      "source": "article",
+      "page_date": "July 2026",
+      "excerpt": "ok pro 15 oled | ₹58,990 | ryzen 5 7535hs | rtx 3050 | 16gb | oled 2.8k | | hp victus 15 | ₹55,990 | ryzen 5 7535hs | rtx 3050 | 16gb | 144hz ips | | lenovo ideapad gaming 3 | ₹57,990 | ryzen 5 7535hs | rtx 3050 | 16gb | 144hz ips | | acer aspire 7 | ₹55,990 | i5-12450h | rtx 2050 | 16gb | ips fhd | | dell inspiron 15 3000 | ₹57,99",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "adify.store",
+      "name": "Dell Inspiron 15 3000",
+      "price": "57990",
+      "budget": "within budget",
+      "url": "https://adify.store/blog/best-laptop-under-60000-india-2026",
+      "name_text": "Dell Inspiron 15 3000",
+      "price_text": "₹57,990",
+      "source": "article",
+      "page_date": "July 2026",
+      "excerpt": "ovo ideapad gaming 3 | ₹57,990 | ryzen 5 7535hs | rtx 3050 | 16gb | 144hz ips | | acer aspire 7 | ₹55,990 | i5-12450h | rtx 2050 | 16gb | ips fhd | | dell inspiron 15 3000 | ₹57,990 | i5-13420h | iris xe | 16gb | ips fhd | | asus zenbook 14 | ₹56,990 | ryzen 5 7530u | radeon 610m | 16gb | ips 2.8k | | lenovo ideapad slim 5 pro | ",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "cashkaro.com",
+      "name": "ASUS Vivobook 16X",
+      "price": "57990",
+      "budget": "within budget",
+      "url": "https://cashkaro.com/blog/best-laptop-under-60000/235568",
+      "name_text": "ASUS Vivobook 16X",
+      "price_text": "₹57,990",
+      "source": "article",
+      "page_date": null,
+      "excerpt": "ng. connectivity: features wifi 6 for fast online content access, enhanced by asus wifi master technology for a stable connection. amazon rating: the asus vivobook 16x has received a strong amazon rating of 4.3 out of 5 stars from 61 reviews. this rating indicates widespread user satisfaction, making it a great choice. price: offered at ₹57,990, the asus vivobook 16x is positioned as an affordable yet capable option in the laptop market. this pricing is particularly appealing for those seeki",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "hellovenky.com",
+      "name": "ASUS TUF Gaming F15 (RTX 2050)",
+      "price": "54899",
+      "budget": "within budget",
+      "url": "https://hellovenky.com/best-laptops-under-60000-in-india-2026",
+      "name_text": "ASUS TUF Gaming F15 (RTX 2050)",
+      "price_text": "₹54,899",
+      "source": "article",
+      "page_date": null,
+      "excerpt": "ratings, 8c/16t chip, 1.79kg)best value: msi modern 14 c7m-062in (ryzen 5 7530u/16gb) — ₹43,219 (4.4★ / 4,795 ratings, 1.4kg, 6c/12t)best for gaming: asus tuf gaming f15 (rtx 2050) — ₹54,899 (4.3★ / 7,852 ratings, only dedicated gpu here, 144hz display)business pick: asus expertbook p1 (core 3 100u/16gb) — ₹56,990 (zero visible ratings on",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     },
+     {
+      "shop": "hellovenky.com",
+      "name": "MSI Modern 14 C7M-062IN (Ryzen 5 7530U/16GB)",
+      "price": "43219",
+      "budget": "within budget",
+      "url": "https://hellovenky.com/best-laptops-under-60000-in-india-2026",
+      "name_text": "MSI Modern 14 C7M-062IN (Ryzen 5 7530U/16GB)",
+      "price_text": "₹43,219",
+      "source": "article",
+      "page_date": null,
+      "excerpt": "dates.) > quick picks: > > best overall: acer aspire 15 as15-42 (ryzen 7 7730u/16gb) — ₹59,990 (4.1★ / 2,072 ratings, 8c/16t chip, 1.79kg)best value: msi modern 14 c7m-062in (ryzen 5 7530u/16gb) — ₹43,219 (4.4★ / 4,795 ratings, 1.4kg, 6c/12t)best for gaming: asus tuf gaming f15 (rtx 2050) — ₹54,899 (4.3★ / 7,852 ratings, only dedicated gpu here, 144hz ",
+      "checked_at": "2026-12-25T16:47:53.464711+00:00"
+     }
+    ],
+    "found": 11,
+    "left_out": 21
+   },
+   "reminders": {
+    "plan": {
+     "kind": "cut_spending",
+     "monthly": "9000",
+     "months": 7,
+     "first": "2027-01-01"
+    },
+    "filename": "resolute-savings-plan.ics",
+    "release": "approved",
+    "file": "/api/goals/2f4ca167-79ad-423f-a040-875f702118f8/files/resolute-savings-plan.ics"
+   }
+  },
+  "message": "You earn ₹32,000 a month and spend ₹26,000, which leaves ₹6,000. Your biggest monthly expenses are Rent (₹10,000), Groceries (₹4,200) and Food delivery (₹4,000). The goal costs ₹60,000 and you still need ₹60,000. If you change nothing and save ₹6,000 a month, it takes 10 months. With the cuts you chose (₹3,000 a month), you save ₹9,000 a month and it takes 7 months. On EMI at 16% for 12 months, you pay ₹5,443.85 a month, ₹65,326.22 in all, which is ₹5,326.22 of extra interest; this EMI fits within your monthly surplus.\n\nThis compares your options. It is not financial advice. The EMI excludes processing fees and GST. The interest rate is an assumption you can change, not a quote.\n\nPrices found by search (25 Dec 2026, 10:17 PM IST; search: \"laptop under 60000 price in India\"). All come from articles, not shop pages: confirm each price with the shop:\n- Acer Aspire 15 AS15-42 (Ryzen 7 7730U/16GB): ₹59,990 (within budget), price listed in an article, confirm with the shop, page has no date. hellovenky.com https://hellovenky.com/best-laptops-under-60000-in-india-2026\n- ASUS VivoBook Pro 15 OLED: ₹58,990 (within budget), price listed in an article, confirm with the shop, page dated July 2026. adify.store https://adify.store/blog/best-laptop-under-60000-india-2026\n- Acer Aspire 3 A325-42: ₹58,980 (within budget), price listed in an article, confirm with the shop, page dated 15 November 2026. thetechvector.in https://thetechvector.in/best-laptop-under-60000-india\n- Lenovo IdeaPad Gaming 3: ₹57,990 (within budget), price listed in an article, confirm with the shop, page dated July 2026. adify.store https://adify.store/blog/best-laptop-under-60000-india-2026\n- Dell Inspiron 15 3000: ₹57,990 (within budget), price listed in an article, confirm with the shop, page dated July 2026. adify.store https://adify.store/blog/best-laptop-under-60000-india-2026\n- ASUS Vivobook 16X: ₹57,990 (within budget), price listed in an article, confirm with the shop, page has no date. cashkaro.com https://cashkaro.com/blog/best-laptop-under-60000/235568\n- ASUS TUF Gaming F15 (RTX 2050): ₹54,899 (within budget), price listed in an article, confirm with the shop, page has no date. hellovenky.com https://hellovenky.com/best-laptops-under-60000-in-india-2026\n- MSI Modern 14 C7M-062IN (Ryzen 5 7530U/16GB): ₹43,219 (within budget), price listed in an article, confirm with the shop, page has no date. hellovenky.com https://hellovenky.com/best-laptops-under-60000-in-india-2026\n  ...and 3 more verified prices not shown.\nSaving reminders: resolute-savings-plan.ics, 7 monthly reminders of ₹9,000 from 2027-01-01 to 2027-07-01 (released after your approval).",
+  "summary": {
+   "text": "You earn ₹32,000 a month and spend ₹26,000, which leaves ₹6,000. Your biggest monthly expenses are Rent (₹10,000), Groceries (₹4,200) and Food delivery (₹4,000). The goal costs ₹60,000 and you still need ₹60,000. If you change nothing and save ₹6,000 a month, it takes 10 months. With the cuts you chose (₹3,000 a month), you save ₹9,000 a month and it takes 7 months. On EMI at 16% for 12 months, you pay ₹5,443.85 a month, ₹65,326.22 in all, which is ₹5,326.22 of extra interest; this EMI fits within your monthly surplus.",
+   "language": "en-IN"
+  }
+ },
+ "events": [
+  {
+   "type": "goal_understood",
+   "data": {
+    "title": "Buy a laptop",
+    "goal_type": "purchase",
+    "language": "en-IN",
+    "defaults": [
+     "already_saved",
+     "annual_rate_percent",
+     "tenure_months"
+    ],
+    "price": "₹60,000"
+   }
+  },
+  {
+   "type": "plan_rejected",
+   "data": {
+    "attempt": 1,
+    "errors": [
+     "A plan needs 2 to 7 tasks; this one has 1."
+    ]
+   }
+  },
+  {
+   "type": "plan_rejected",
+   "data": {
+    "attempt": 2,
+    "errors": [
+     "A plan needs 2 to 7 tasks; this one has 1."
+    ]
+   }
+  },
+  {
+   "type": "recovery_chosen",
+   "data": {
+    "choice": "use the fixed plan built by code",
+    "reason": "the model's plan was rejected twice"
+   }
+  },
+  {
+   "type": "plan_ready",
+   "data": {
+    "tasks": [
+     {
+      "id": "t1",
+      "title": "Read your statement: income, spending and surplus",
+      "tool": "analyze_spending",
+      "args": "{}",
+      "depends_on": [],
+      "done_when": "the spending check passes"
+     },
+     {
+      "id": "t2",
+      "title": "Compare three ways to pay for the goal",
+      "tool": "compare_futures",
+      "args": "{}",
+      "depends_on": [
+       "t1"
+      ],
+      "done_when": "the futures check passes"
+     },
+     {
+      "id": "t3",
+      "title": "Search current prices within your budget",
+      "tool": "search_prices",
+      "args": "{}",
+      "depends_on": [],
+      "done_when": "the price check passes"
+     },
+     {
+      "id": "t4",
+      "title": "Make a calendar file of monthly saving reminders",
+      "tool": "create_reminders",
+      "args": "{}",
+      "depends_on": [
+       "t2"
+      ],
+      "done_when": "the reminder check passes and you approve the file"
+     }
+    ]
+   }
+  },
+  {
+   "type": "approval_needed",
+   "data": {
+    "kind": "plan",
+    "goal": "Buy a laptop",
+    "tasks": [
+     {
+      "id": "t1",
+      "title": "Read your statement: income, spending and surplus",
+      "tool": "analyze_spending",
+      "args": "{}",
+      "depends_on": [],
+      "done_when": "the spending check passes"
+     },
+     {
+      "id": "t2",
+      "title": "Compare three ways to pay for the goal",
+      "tool": "compare_futures",
+      "args": "{}",
+      "depends_on": [
+       "t1"
+      ],
+      "done_when": "the futures check passes"
+     },
+     {
+      "id": "t3",
+      "title": "Search current prices within your budget",
+      "tool": "search_prices",
+      "args": "{}",
+      "depends_on": [],
+      "done_when": "the price check passes"
+     },
+     {
+      "id": "t4",
+      "title": "Make a calendar file of monthly saving reminders",
+      "tool": "create_reminders",
+      "args": "{}",
+      "depends_on": [
+       "t2"
+      ],
+      "done_when": "the reminder check passes and you approve the file"
+     }
+    ],
+    "values": [
+     {
+      "name": "price",
+      "shown": "₹60,000",
+      "source": "your words"
+     },
+     {
+      "name": "already_saved",
+      "shown": "₹0",
+      "source": "default"
+     },
+     {
+      "name": "annual_rate_percent",
+      "shown": "16%",
+      "source": "default"
+     },
+     {
+      "name": "tenure_months",
+      "shown": "12 months",
+      "source": "default"
+     },
+     {
+      "name": "cuts",
+      "shown": "Food delivery ₹2,500",
+      "source": "you (command line)"
+     },
+     {
+      "name": "unused_subscriptions",
+      "shown": "CINEBOX, GYMPASS",
+      "source": "you (command line)"
+     },
+     {
+      "name": "search_query",
+      "shown": "laptop under 60000 price in India",
+      "source": "built by code from the item and your price"
+     }
+    ],
+    "made_by": "code: a fixed safe plan, because the model's plan was rejected twice"
+   }
+  },
+  {
+   "type": "task_started",
+   "data": {
+    "task": "t1",
+    "tool": "analyze_spending",
+    "attempt": 1
+   }
+  },
+  {
+   "type": "check_passed",
+   "data": {
+    "task": "t1",
+    "checks": [
+     "row_count",
+     "total_debits",
+     "category_totals",
+     "monthly_figures"
+    ]
+   }
+  },
+  {
+   "type": "task_verified",
+   "data": {
+    "task": "t1"
+   }
+  },
+  {
+   "type": "task_started",
+   "data": {
+    "task": "t2",
+    "tool": "compare_futures",
+    "attempt": 1
+   }
+  },
+  {
+   "type": "check_passed",
+   "data": {
+    "task": "t2",
+    "checks": [
+     "remaining",
+     "change_nothing_monthly",
+     "change_nothing_months",
+     "cut_spending_monthly",
+     "cut_spending_months",
+     "emi_terms",
+     "emi_balance",
+     "emi_interest",
+     "emi_total_paid",
+     "emi_fits",
+     "shown_only_when_reachable",
+     "first_month",
+     "delay_choices",
+     "start_now_finish",
+     "later_finish",
+     "avoidable_spending",
+     "assumption_shown",
+     "start_now_finish",
+     "later_finish",
+     "avoidable_spending",
+     "assumption_shown",
+     "start_now_finish",
+     "later_finish",
+     "avoidable_spending",
+     "assumption_shown"
+    ]
+   }
+  },
+  {
+   "type": "task_verified",
+   "data": {
+    "task": "t2"
+   }
+  },
+  {
+   "type": "task_started",
+   "data": {
+    "task": "t3",
+    "tool": "search_prices",
+    "attempt": 1
+   }
+  },
+  {
+   "type": "prices_found",
+   "data": {
+    "task": "t3",
+    "query": "laptop under 60000 price in India",
+    "kept": 11,
+    "left_out": 21
+   }
+  },
+  {
+   "type": "check_passed",
+   "data": {
+    "task": "t3",
+    "checks": [
+     "offers_found",
+     "query_from_code",
+     "https_links",
+     "names_on_page",
+     "prices_on_page",
+     "price_follows_name",
+     "price_band",
+     "budget_labels",
+     "no_duplicates",
+     "shown_order",
+     "source_labels"
+    ]
+   }
+  },
+  {
+   "type": "task_verified",
+   "data": {
+    "task": "t3"
+   }
+  },
+  {
+   "type": "task_started",
+   "data": {
+    "task": "t4",
+    "tool": "create_reminders",
+    "attempt": 1
+   }
+  },
+  {
+   "type": "check_passed",
+   "data": {
+    "task": "t4",
+    "checks": [
+     "plan_matches_futures",
+     "calendar_parses",
+     "event_count",
+     "monthly_dates",
+     "amounts_in_reminders"
+    ]
+   }
+  },
+  {
+   "type": "approval_needed",
+   "data": {
+    "kind": "release",
+    "task": "t4",
+    "filename": "resolute-savings-plan.ics",
+    "events": 7,
+    "first": "2027-01-01",
+    "last": "2027-07-01",
+    "monthly": "₹9,000",
+    "plan": "cut spending",
+    "preview": "Save ₹9,000 on the 1st of each month, 7 reminders",
+    "waiting": [
+     "Start now or later? Assumes nothing is saved while you wait.",
+     "  Start now:          goal reached in July 2027",
+     "  Start in 1 month:   goal reached in August 2027, with ₹3,000 of avoidable spending in the meantime",
+     "  Start in 3 months:  goal reached in October 2027, with ₹9,000 of avoidable spending in the meantime",
+     "  Start in 6 months:  goal reached in January 2028, with ₹18,000 of avoidable spending in the meantime",
+     "Either way the plan works. Starting now finishes sooner."
+    ]
+   }
+  },
+  {
+   "type": "artifact_released",
+   "data": {
+    "task": "t4",
+    "filename": "resolute-savings-plan.ics"
+   }
+  },
+  {
+   "type": "summary_rejected",
+   "data": {
+    "attempt": 1,
+    "text": "You earn {monthly_income} each month and spend {monthly_spend}, leaving you with a {monthly_surplus} surplus. Your {top_expenses} are your biggest outflows, and you have {subscriptions_found} running regularly. Comparing the three futures, if you change nothing you will save {change_nothing_monthly} per month and reach the goal in {change_nothing_time}. If you cut spending, you can save {cut_spending_monthly} each month and finish in {cut_spending_time}, with a {cut_total} reduction in total outlay. Buying now on EMI means paying {emi_monthly} monthly for {emi_tenure} at {emi_rate}, which adds {emi_extra_interest} in extra interest and brings the total paid to {emi_total_paid}, and this option {emi_fits} your current budget.",
+    "reason": "the summary put other names in the list of top expenses"
+   }
+  },
+  {
+   "type": "summary_rejected",
+   "data": {
+    "attempt": 2,
+    "text": "You earn {monthly_income} each month and spend {monthly_spend}, leaving you with a {monthly_surplus} surplus. Your {top_expenses} are your biggest outflows, and you have {subscriptions_found} running regularly. Comparing the three futures, if you change nothing you will save {change_nothing_monthly} per month and reach the goal in {change_nothing_time}. If you cut spending, you can save {cut_spending_monthly} each month and finish in {cut_spending_time}, with a {cut_total} reduction in total outlay. Buying now on EMI means paying {emi_monthly} monthly for {emi_tenure} at {emi_rate}, which adds {emi_extra_interest} in extra interest and brings the total paid to {emi_total_paid}, and this option {emi_fits} your current budget.",
+    "reason": "the summary put other names in the list of top expenses"
+   }
+  },
+  {
+   "type": "recovery_chosen",
+   "data": {
+    "choice": "use the fixed template",
+    "reason": "the summary put other names in the list of top expenses"
+   }
+  },
+  {
+   "type": "run_finished",
+   "data": {
+    "status": "done",
+    "message": "You earn ₹32,000 a month and spend ₹26,000, which leaves ₹6,000. Your biggest monthly expenses are Rent (₹10,000), Groceries (₹4,200) and Food delivery (₹4,000). The goal costs ₹60,000 and you still need ₹60,000. If you change nothing and save ₹6,000 a month, it takes 10 months. With the cuts you chose (₹3,000 a month), you save ₹9,000 a month and it takes 7 months. On EMI at 16% for 12 months, you pay ₹5,443.85 a month, ₹65,326.22 in all, which is ₹5,326.22 of extra interest; this EMI fits within your monthly surplus.\n\nThis compares your options. It is not financial advice. The EMI excludes processing fees and GST. The interest rate is an assumption you can change, not a quote.\n\nPrices found by search (25 Dec 2026, 10:17 PM IST; search: \"laptop under 60000 price in India\"). All come from articles, not shop pages: confirm each price with the shop:\n- Acer Aspire 15 AS15-42 (Ryzen 7 7730U/16GB): ₹59,990 (within budget), price listed in an article, confirm with the shop, page has no date. hellovenky.com https://hellovenky.com/best-laptops-under-60000-in-india-2026\n- ASUS VivoBook Pro 15 OLED: ₹58,990 (within budget), price listed in an article, confirm with the shop, page dated July 2026. adify.store https://adify.store/blog/best-laptop-under-60000-india-2026\n- Acer Aspire 3 A325-42: ₹58,980 (within budget), price listed in an article, confirm with the shop, page dated 15 November 2026. thetechvector.in https://thetechvector.in/best-laptop-under-60000-india\n- Lenovo IdeaPad Gaming 3: ₹57,990 (within budget), price listed in an article, confirm with the shop, page dated July 2026. adify.store https://adify.store/blog/best-laptop-under-60000-india-2026\n- Dell Inspiron 15 3000: ₹57,990 (within budget), price listed in an article, confirm with the shop, page dated July 2026. adify.store https://adify.store/blog/best-laptop-under-60000-india-2026\n- ASUS Vivobook 16X: ₹57,990 (within budget), price listed in an article, confirm with the shop, page has no date. cashkaro.com https://cashkaro.com/blog/best-laptop-under-60000/235568\n- ASUS TUF Gaming F15 (RTX 2050): ₹54,899 (within budget), price listed in an article, confirm with the shop, page has no date. hellovenky.com https://hellovenky.com/best-laptops-under-60000-in-india-2026\n- MSI Modern 14 C7M-062IN (Ryzen 5 7530U/16GB): ₹43,219 (within budget), price listed in an article, confirm with the shop, page has no date. hellovenky.com https://hellovenky.com/best-laptops-under-60000-in-india-2026\n  ...and 3 more verified prices not shown.\nSaving reminders: resolute-savings-plan.ics, 7 monthly reminders of ₹9,000 from 2027-01-01 to 2027-07-01 (released after your approval)."
+   }
+  }
+ ]
+}

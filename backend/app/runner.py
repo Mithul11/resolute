@@ -58,6 +58,15 @@ class Runner:
 
     async def start(self, goal_text: str, statement: bytes | None, choices: Choices,
                     session_id: str | None = None, *, break_search: bool = False) -> list[dict]:
+        state = self.prepare(goal_text, statement, choices, session_id, break_search=break_search)
+        return await self._drive(state)
+
+    def prepare(self, goal_text: str, statement: bytes | None, choices: Choices,
+                session_id: str | None = None, *, break_search: bool = False) -> State:
+        """Read the statement and create the goal; returns the first state. Sets goal_id.
+
+        The web API calls this first, so it can return the goal's id at once and run
+        the goal in the background with drive(state)."""
         # Read and redact first, so a bad file fails before anything is saved.
         transactions = read_statement(statement) if statement else []
         rows = count_data_rows(statement) if statement else 0
@@ -71,6 +80,10 @@ class Runner:
             "release_request": None,
             "status": "running", "message": "", "steps": 0, "events": [],
         }
+        return state
+
+    async def drive(self, state: State) -> list[dict]:
+        """Run a prepared goal until it pauses or ends."""
         return await self._drive(state)
 
     async def resume(self, *, approve: bool) -> list[dict]:
