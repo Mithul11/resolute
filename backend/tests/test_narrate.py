@@ -6,7 +6,15 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.narrate import PLACEHOLDER, TEMPLATE, fill, format_inr, template, top_expenses
+from resolute.narrate import (
+    PLACEHOLDER,
+    TEMPLATE,
+    fill,
+    format_inr,
+    template,
+    top_expenses,
+    waiting_lines,
+)
 
 TEMPLATE_KEYS = set(PLACEHOLDER.findall(TEMPLATE))
 
@@ -102,3 +110,43 @@ def test_the_template_lists_the_top_three_in_code_order():
     text = template({k: k for k in TEMPLATE_KEYS} | values())
     assert "Your biggest monthly expenses are Rent (₹10,000), Food delivery (₹6,000) and " \
            "Shopping (₹3,000)." in text
+
+
+# ---------- Cost of waiting wording ----------
+
+def _waiting(avoidable):
+    def option(d, later, amount):
+        return {"delay_months": d, "start_now_finish": "2027-07-01", "start_later_finish": later,
+                "monthly_cut": None if amount is None else "3000",
+                "avoidable_spending": amount, "assumption": "Assumes nothing is saved while you wait."}
+    return {"first": "2027-01-01", "options": [
+        option(1, "2027-08-01", avoidable and "3000"),
+        option(3, "2027-10-01", avoidable and "9000"),
+        option(6, "2028-01-01", avoidable and "18000")]}
+
+
+def test_waiting_lines_with_cuts():
+    text = "\n".join(waiting_lines(_waiting(True)))
+    assert "Assumes nothing is saved while you wait." in text
+    assert "Start now:          goal reached in July 2027" in text
+    assert ("Start in 3 months:  goal reached in October 2027, with ₹9,000 of avoidable "
+            "spending in the meantime") in text
+    assert "Start in 1 month:   goal reached in August 2027" in text
+    assert "January 2028" in text and "₹18,000" in text
+
+
+def test_waiting_lines_with_no_cuts_show_only_the_finish_month():
+    text = "\n".join(waiting_lines(_waiting(None)))
+    assert "goal reached in October 2027\n" in text
+    assert "₹" not in text and "avoidable" not in text
+
+
+def test_waiting_lines_are_empty_when_not_shown():
+    assert waiting_lines(None) == []
+
+
+@pytest.mark.parametrize("avoidable", [True, None])
+def test_waiting_lines_never_shame(avoidable):
+    text = "\n".join(waiting_lines(_waiting(avoidable))).lower()
+    for word in ("waste", "should", "lose", "lost", "fail", "bad", "mistake", "only", "!"):
+        assert word not in text

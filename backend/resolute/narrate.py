@@ -123,3 +123,33 @@ def summary_values(analysis: dict, futures: dict, inputs: dict) -> dict[str, str
         "emi_total_paid": format_inr(d(emi["total_paid"])),
         "emi_fits": "fits within" if emi["fits_in_surplus"] else "is more than",
     }
+
+
+# ---------- Cost of waiting: code-written, kind and factual ----------
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
+          "September", "October", "November", "December")
+
+
+def month_year(iso: str) -> str:
+    year, month, _ = iso.split("-")
+    return f"{MONTHS[int(month) - 1]} {year}"
+
+
+def waiting_lines(waiting: dict | None) -> list[str]:
+    """Start now beside start later, for 1, 3 and 6 months. Empty when not shown."""
+    if not waiting:
+        return []
+    options = waiting["options"]
+    lines = [f"Start now or later? {options[0]['assumption']}",
+             f"  Start now:          goal reached in {month_year(options[0]['start_now_finish'])}"]
+    for o in options:
+        d = o["delay_months"]
+        label = f"Start in {d} month{'s' if d > 1 else ''}:"
+        line = f"  {label:<20}goal reached in {month_year(o['start_later_finish'])}"
+        if o["avoidable_spending"] is not None:
+            line += (f", with {format_inr(Decimal(o['avoidable_spending']))} of avoidable "
+                     "spending in the meantime")
+        lines.append(line)
+    lines.append("Either way the plan works. Starting now finishes sooner.")
+    return lines

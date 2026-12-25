@@ -117,3 +117,13 @@ def test_only_approved_files_are_written(tmp_path):
               "outputs": {"t4:1": output, "t5:1": {**output, "filename": "other.ics"}}}
     written = write_released(result, tmp_path / "out")
     assert written == [tmp_path / "out" / "resolute-savings-plan.ics"]  # no path tricks
+
+
+def test_release_shows_start_now_beside_start_later(monkeypatch, capsys):
+    asked = answers_from(monkeypatch, "y")
+    lines = ["Start now or later? Assumes nothing is saved while you wait.",
+             "  Start now:          goal reached in July 2027"]
+    assert make_answer(True)({**RELEASE_REQ, "waiting": lines}) == {"approve": True}
+    out = capsys.readouterr().out
+    assert lines[0] in out and lines[1] in out
+    assert asked == ["Start now: release this calendar file? [y/N] "]

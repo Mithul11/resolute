@@ -15,7 +15,9 @@ from resolute.finance import (
     Recurring,
     analyze_spending,
     categorise,
+    WaitError,
     compare_futures,
+    cost_of_waiting,
     cut_limits,
     emi,
     find_recurring,
@@ -328,3 +330,56 @@ def test_known_merchant_behind_a_upi_id_can_still_recur():
             for m in (1, 2, 3)]
     found = find_recurring(rows)
     assert [(r.merchant, r.category) for r in found] == [("SWIGGY", "Food delivery")]
+
+
+# ---------- Cost of waiting: code works out the later finish and the avoidable spending ----------
+
+JAN_2027 = date(2027, 1, 1)  # the reminders' first month when today is 25 Dec 2026
+
+
+def test_waiting_three_months_on_the_sample(summary):
+    futures = compare_futures(laptop_input(summary))
+    w = cost_of_waiting(futures, 3, JAN_2027)
+    assert futures.cut_spending.months == 7
+    assert w.delay_months == 3
+    assert w.start_now_finish == date(2027, 7, 1)
+    assert w.start_later_finish == date(2027, 10, 1)
+    assert w.monthly_cut == D("3000")
+    assert w.avoidable_spending == D("9000")
+    assert w.assumption == "Assumes nothing is saved while you wait."
+
+
+@pytest.mark.parametrize("delay, finish, avoidable", [
+    (1, date(2027, 8, 1), D("3000")),
+    (6, date(2028, 1, 1), D("18000")),  # crosses the year end
+])
+def test_waiting_one_and_six_months(summary, delay, finish, avoidable):
+    w = cost_of_waiting(compare_futures(laptop_input(summary)), delay, JAN_2027)
+    assert (w.start_later_finish, w.avoidable_spending) == (finish, avoidable)
+
+
+def test_waiting_with_no_cuts_shows_only_the_later_finish(summary):
+    futures = compare_futures(laptop_input(summary, cuts={}, unused_subscriptions=[]))
+    w = cost_of_waiting(futures, 3, JAN_2027)
+    assert futures.change_nothing.months == 10
+    assert w.start_now_finish == date(2027, 10, 1)
+    assert w.start_later_finish == date(2028, 1, 1)
+    assert w.monthly_cut is None and w.avoidable_spending is None
+
+
+def test_waiting_is_not_shown_when_the_goal_is_never_reached(summary):
+    futures = compare_futures(laptop_input(summary, monthly_surplus=D("-5000"), cuts={},
+                                           unused_subscriptions=[]))
+    assert futures.change_nothing.months is None
+    assert cost_of_waiting(futures, 3, JAN_2027) is None
+
+
+@pytest.mark.parametrize("delay", [0, 2, 4, 12, -3])
+def test_waiting_accepts_only_one_three_or_six_months(summary, delay):
+    with pytest.raises(WaitError):
+        cost_of_waiting(compare_futures(laptop_input(summary)), delay, JAN_2027)
+
+
+def test_waiting_needs_the_first_of_a_month(summary):
+    with pytest.raises(WaitError):
+        cost_of_waiting(compare_futures(laptop_input(summary)), 3, date(2027, 1, 15))

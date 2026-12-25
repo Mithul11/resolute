@@ -147,6 +147,22 @@ def test_prices_and_reminders_end_verified(sample_bytes, store, tmp_path):
     assert [p.name for p in written] == ["resolute-savings-plan.ics"]
 
 
+def test_cost_of_waiting_is_verified_and_shown_at_start_now(sample_bytes, store):
+    runner, asked, _ = run5(sarvam(), sample_bytes, store, search=FakeTavily().client(),
+                            answers={k: list(v) for k, v in APPROVE_ALL.items()})
+    r = runner.result
+    assert r["tasks"]["t2"]["status"] == "verified"
+    waiting = r["outputs"]["t2:1"]["waiting"]
+    assert waiting["first"] == r["outputs"]["t4:1"]["plan"]["first"] == "2027-01-01"  # same start
+    three = waiting["options"][1]
+    assert (three["delay_months"], three["avoidable_spending"]) == (3, "9000")
+    assert (three["start_now_finish"], three["start_later_finish"]) == ("2027-07-01", "2027-10-01")
+    release = asked[1]
+    assert release["kind"] == "release"
+    assert "  Start now:          goal reached in July 2027" in release["waiting"]
+    assert any("October 2027, with ₹9,000 of avoidable spending" in line for line in release["waiting"])
+
+
 def test_no_statement_text_reaches_the_search_or_the_llm(sample_bytes, store):
     tavily = FakeTavily()
     fake = sarvam()

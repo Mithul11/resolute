@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from calendar import monthrange
+from datetime import date
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from pydantic import BaseModel, Field
@@ -306,3 +307,57 @@ def compare_futures(inp: FuturesInput) -> Futures:
         warnings=warnings,
         notes=list(NOTES),
     )
+
+
+# ---------- Cost of waiting: the same plan started 1, 3 or 6 months later ----------
+
+DELAYS = (1, 3, 6)
+WAIT_ASSUMPTION = "Assumes nothing is saved while you wait."
+
+
+class WaitError(ValueError):
+    """A delay or start month the feature does not offer."""
+
+
+class Waiting(BaseModel):
+    delay_months: int
+    start_now_finish: date  # 1st of the month of the last saving, starting now
+    start_later_finish: date
+    monthly_cut: Decimal | None  # None: the user chose no cuts
+    avoidable_spending: Decimal | None
+    assumption: str
+
+
+def _month_plus(start: date, k: int) -> date:
+    month = start.month - 1 + k
+    return date(start.year + month // 12, month % 12 + 1, 1)
+
+
+def cost_of_waiting(futures: Futures, delay: int, first: date) -> Waiting | None:
+    """The reminders' plan (cut spending if cuts were chosen, else change nothing), started
+    `delay` months after `first`. None when that plan never reaches the goal, or nothing
+    is left to save."""
+    if delay not in DELAYS:
+        raise WaitError(f"The delay must be 1, 3 or 6 months, not {delay}.")
+    if first.day != 1:
+        raise WaitError("The start month must be given as its 1st day.")
+    cut = futures.cut_spending.total_cut
+    plan = futures.cut_spending if cut > 0 else futures.change_nothing
+    if plan.months is None or plan.months < 1:
+        return None
+    finish = _month_plus(first, plan.months - 1)
+    return Waiting(
+        delay_months=delay, start_now_finish=finish,
+        start_later_finish=_month_plus(finish, delay),
+        monthly_cut=cut if cut > 0 else None,
+        avoidable_spending=cut * delay if cut > 0 else None,
+        assumption=WAIT_ASSUMPTION,
+    )
+
+
+def waiting_options(futures: Futures, first: date) -> dict | None:
+    """All three delays, ready to store and show. None: don't show the feature."""
+    options = [cost_of_waiting(futures, d, first) for d in DELAYS]
+    if options[0] is None:
+        return None
+    return {"first": first.isoformat(), "options": [o.model_dump(mode="json") for o in options]}

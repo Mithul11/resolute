@@ -21,6 +21,7 @@ from resolute.finance import (
     SpendingSummary,
     analyze_spending,
     compare_futures,
+    waiting_options,
 )
 from resolute.reminders import FILENAME, PlanError, build_ics, first_month, savings_plan
 from resolute.sarvam import SarvamError, SarvamFatalError
@@ -39,6 +40,7 @@ from resolute.verify import (
     CheckResult,
     check_analyze_spending,
     check_compare_futures,
+    check_cost_of_waiting,
     check_create_reminders,
     check_search_prices,
 )
@@ -189,7 +191,8 @@ def run_tool(name: str, ctx: ToolContext) -> dict | Awaitable[dict]:
             futures = compare_futures(fin)
         except (CutError, ValueError) as exc:
             raise ToolError(str(exc)) from exc
-        return {"input": fin.model_dump(mode="json"), "futures": futures.model_dump(mode="json")}
+        return {"input": fin.model_dump(mode="json"), "futures": futures.model_dump(mode="json"),
+                "waiting": waiting_options(futures, first_month(ctx.now()))}
     if name == "search_prices":
         return _search_prices(ctx)
     if name == "create_reminders":
@@ -251,7 +254,11 @@ def _reminders(ctx: ToolContext) -> dict:
     first = first_month(now)
     plan = {**plan, "first": first.isoformat()}
     ics = build_ics(ctx.goal_id, ctx.goal.get("item") or "goal", plan, first, now)
-    return {"filename": FILENAME, "mime": "text/calendar", "ics": ics, "plan": plan}
+    waiting = ctx.inputs["compare_futures"].get("waiting")
+    if waiting and waiting["first"] != plan["first"]:
+        waiting = None  # worked out for another start month: don't show it
+    return {"filename": FILENAME, "mime": "text/calendar", "ics": ics, "plan": plan,
+            "waiting": waiting}
 
 
 def run_check(name: str, output: dict, ctx: ToolContext) -> list[CheckResult]:
@@ -261,8 +268,11 @@ def run_check(name: str, output: dict, ctx: ToolContext) -> list[CheckResult]:
         summary = SpendingSummary.model_validate(output["summary"])
         return check_analyze_spending(ctx.transactions, ctx.file_row_count, summary)
     if name == "compare_futures":
-        return check_compare_futures(FuturesInput.model_validate(output["input"]),
-                                     Futures.model_validate(output["futures"]))
+        futures = Futures.model_validate(output["futures"])
+        results = check_compare_futures(FuturesInput.model_validate(output["input"]), futures)
+        if "waiting" in output:  # outputs saved before this feature have none
+            results += check_cost_of_waiting(futures, output["waiting"])
+        return results
     if name == "search_prices":
         return check_search_prices(output)
     if name == "create_reminders":

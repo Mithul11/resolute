@@ -7,6 +7,8 @@ caught here instead of being repeated:
 - compare_futures: simulate month by month. Savings reach the goal in month N
   and not in month N-1; the EMI balance ends at 0 within 1 paisa; the interest
   added each month sums to extra_interest.
+- cost of waiting: step month by month from the reminders' first month to the
+  finish, then on by the delay; add the monthly cut once per month of delay.
 - search_prices: every kept offer's name and price text are in its page excerpt,
   the price read back from that text is the price shown, the link is https, and
   the price is 50% to 120% of the user's price with the right budget label.
@@ -26,7 +28,7 @@ from icalendar import Calendar
 from pydantic import BaseModel
 
 from resolute.amounts import normalise, parse_money
-from resolute.finance import Futures, FuturesInput, SpendingSummary
+from resolute.finance import WAIT_ASSUMPTION, Futures, FuturesInput, SpendingSummary
 from resolute.narrate import format_inr
 from resolute.statement import Transaction
 
@@ -226,6 +228,51 @@ def check_search_prices(output: dict) -> list[CheckResult]:
         _check("source_labels", all(o.get("source") in ("shop", "article") for o in offers),
                "each price says whether it came from a shop page or an article"),
     ]
+
+
+# ---------- cost of waiting ----------
+
+def _money(value) -> Decimal | None:
+    return None if value is None else Decimal(str(value))
+
+
+def check_cost_of_waiting(futures: Futures, waiting: dict | None) -> list[CheckResult]:
+    cut = futures.cut_spending.total_cut
+    months = (futures.cut_spending if cut > 0 else futures.change_nothing).months
+    reachable = months is not None and months > 0
+    shown = waiting is not None
+    results = [_check("shown_only_when_reachable", shown == reachable,
+                      f"plan takes {months} months; feature shown: {shown}")]
+    if not (shown and reachable):
+        return results
+    first = date.fromisoformat(waiting["first"])
+    options = waiting["options"]
+    results += [
+        _check("first_month", first.day == 1, f"start month {first}"),
+        _check("delay_choices", [o["delay_months"] for o in options] == [1, 3, 6],
+               f"delays {[o['delay_months'] for o in options]}"),
+    ]
+    finish = _months_after(first, months)[-1]
+    for o in options:
+        d = o["delay_months"]
+        later = _months_after(finish, d + 1)[-1]
+        avoidable = None
+        if cut > 0:
+            avoidable = ZERO
+            for _ in range(d):
+                avoidable += cut
+        results += [
+            _check("start_now_finish", o["start_now_finish"] == finish.isoformat(),
+                   f"{months} months from {first} ends {finish}; got {o['start_now_finish']}"),
+            _check("later_finish", o["start_later_finish"] == later.isoformat(),
+                   f"{d} months later is {later}; got {o['start_later_finish']}"),
+            _check("avoidable_spending", _money(o["avoidable_spending"]) == avoidable
+                   and _money(o["monthly_cut"]) == (cut if cut > 0 else None),
+                   f"{d} months of {cut} cuts is {avoidable}; got {o['avoidable_spending']}"),
+            _check("assumption_shown", o["assumption"] == WAIT_ASSUMPTION,
+                   f"assumption {o['assumption']!r}"),
+        ]
+    return results
 
 
 # ---------- create_reminders ----------

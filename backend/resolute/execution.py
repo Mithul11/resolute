@@ -18,7 +18,7 @@ from langgraph.types import interrupt
 
 from resolute.amounts import GoalFacts, parse_money
 from resolute.db import Store
-from resolute.narrate import format_inr
+from resolute.narrate import format_inr, waiting_lines
 from resolute.reminders import IST, add_months
 from resolute.statement import Transaction
 from resolute.tools import (
@@ -71,7 +71,8 @@ def release_request(tid: str, output: dict) -> dict:
     return {"kind": "release", "task": tid, "filename": output["filename"], "events": plan["months"],
             "first": first.isoformat(), "last": add_months(first, plan["months"] - 1).isoformat(),
             "monthly": monthly, "plan": plan["kind"].replace("_", " "),
-            "preview": f"Save {monthly} on the 1st of each month, {plan['months']} reminders"}
+            "preview": f"Save {monthly} on the 1st of each month, {plan['months']} reminders",
+            "waiting": waiting_lines(output.get("waiting"))}
 
 
 def task_nodes(llm: Any, store: Store, sleep: Callable[[float], Awaitable[None]], search: Any,

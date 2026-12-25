@@ -91,7 +91,9 @@ def make_answer(auto_yes_plan: bool) -> Answer:
             if kind == "release":
                 print(f"\nReady to release {req['filename']}: {req['events']} reminders "
                       f"({req['plan']}), {req['monthly']} each, {req['first']} to {req['last']}.")
-                return {"approve": _yes("Release this calendar file? [y/N] ")}
+                if req.get("waiting"):
+                    print("\n" + "\n".join(req["waiting"]))
+                return {"approve": _yes("Start now: release this calendar file? [y/N] ")}
             _show_approval(req)
             return {"approve": auto_yes_plan or _yes("\nApprove this plan? [y/N] ")}
         except EOFError:  # no one to ask: leave the run waiting
