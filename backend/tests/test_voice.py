@@ -166,11 +166,33 @@ def test_long_summaries_use_sarvam_translate_and_too_long_ones_stay_english():
 
 @pytest.mark.parametrize("script, reason", [
     ([400], "translation call failed"), ([503, 503, 503], "translation call failed"),
-    ([{"translated_text": ""}], "lost placeholders")])
+    ([{"translated_text": ""}] * 2, "lost placeholders")])
 def test_translation_failures_give_a_reason(script, reason):
     fake = FakeSarvam(**{"/translate": script})
     text, problem = run(with_client(fake, lambda c: translate_summary(c, SOURCE, VALUES, "hi-IN")))
     assert text is None and reason in problem
+
+
+def test_a_failed_check_gets_one_try_with_sarvam_translate():
+    fake = FakeSarvam(**{"/translate": [{"translated_text": "अगर आप कुछ नहीं बदलते तो समय लगता है।"},
+                                        {"translated_text": HINDI}]})
+    text, problem = run(with_client(fake, lambda c: translate_summary(c, SOURCE, VALUES, "hi-IN")))
+    assert problem is None and text
+    assert '"model":"mayura:v1"' in sent(fake, 0) and '"model":"sarvam-translate:v1"' in sent(fake, 1)
+
+
+def test_both_models_failing_gives_both_reasons_and_no_third_call():
+    fake = FakeSarvam(**{"/translate": [{"translated_text": "कुछ नहीं।"}, {"translated_text": "१२ {x}"}]})
+    text, problem = run(with_client(fake, lambda c: translate_summary(c, SOURCE, VALUES, "hi-IN")))
+    assert text is None and len(fake.requests) == 2
+    assert problem.startswith("mayura:v1: the translation lost placeholders")
+    assert "; sarvam-translate:v1: the translation lost placeholders" in problem
+
+
+def test_a_failed_call_is_not_retried_with_the_other_model():
+    fake = FakeSarvam(**{"/translate": [402]})
+    text, problem = run(with_client(fake, lambda c: translate_summary(c, SOURCE, VALUES, "hi-IN")))
+    assert text is None and "translation call failed" in problem and len(fake.requests) == 1
 
 
 def test_unsupported_language_is_not_sent():
@@ -207,12 +229,12 @@ def test_a_bengali_goal_gets_a_labelled_machine_translation(sample_bytes):
     assert '"input":"' + SUMMARY["text"] in sent(fake)  # translated with its placeholders
 
 
-@pytest.mark.parametrize("reply, reason", [
-    ({"translated_text": "কিছু না বদলালে ১০ মাস লাগবে।"}, "lost placeholders"),
-    (500, "translation call failed"), (402, "translation call failed")])
-def test_a_failed_translation_shows_the_english_summary(sample_bytes, reply, reason):
+@pytest.mark.parametrize("replies, reason", [
+    ([{"translated_text": "কিছু না বদলালে ১০ মাস লাগবে।"}] * 2, "lost placeholders"),
+    ([500], "translation call failed"), ([402], "translation call failed")])
+def test_a_failed_translation_shows_the_english_summary(sample_bytes, replies, reason):
     fake = FakeSarvam(GoalIntake=[BENGALI_GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[SUMMARY],
-                      **{"/translate": [reply]})
+                      **{"/translate": replies})
     runner, events, _ = run_goal(fake, BENGALI_GOAL_TEXT, sample_bytes)
     r = runner.result
     assert r["status"] == "done"
@@ -405,6 +427,6 @@ def test_word_values_are_sent_as_words_and_numbers_as_placeholders():
 def test_a_number_placeholder_is_still_required():
     text = "You keep {monthly_surplus} a month. This EMI {emi_fits} your surplus."
     values = {"monthly_surplus": "₹6,000", "emi_fits": "fits within"}
-    fake = FakeSarvam(**{"/translate": [{"translated_text": "आप हर महीने बचाते हैं। यह EMI ठीक है।"}]})
+    fake = FakeSarvam(**{"/translate": [{"translated_text": "आप हर महीने बचाते हैं। यह EMI ठीक है।"}] * 2})
     out, problem = run(with_client(fake, lambda c: translate_summary(c, text, values, "hi-IN")))
     assert out is None and "lost placeholders: monthly_surplus" in problem

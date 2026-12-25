@@ -84,7 +84,7 @@ The search is retried twice (after 2 s, then 4 s), then you are asked for a pric
   Code checks every reply before it is used.
 
 - **Saaras** (`saaras:v4`, speech to text, language detected automatically): say your goal aloud. Code measures the recording first (at most 28 seconds) and shows you what it heard; nothing starts until you press Enter or type a correction.
-- **Mayura** (`mayura:v1`, or `sarvam-translate:v1` for longer text): translates the summary into Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Telugu. It translates the text while every number is still a placeholder. Code then checks that each placeholder is still there exactly once and that no digit was added, and only then fills in the numbers. A failed check shows the English summary and says why.
+- **Mayura** (`mayura:v1`; `sarvam-translate:v1` for longer text, or for one more try when a translation fails the check): translates the summary into Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Telugu. It translates the text while every number is still a placeholder. Code then checks that each placeholder is still there exactly once and that no digit was added, and only then fills in the numbers. A failed check shows the English summary and says why.
 - **Bulbul** (`bulbul:v3`, speaker `priya`): reads the summary aloud as an MP3 in the goal's language.
 
 ## Why it can be trusted
@@ -119,9 +119,9 @@ Resolute supports English and the 10 Indian languages that Sarvam's speech and t
 
 **Tested live on 25 Dec 2026** (`scripts/languages_live.py`): for each of the 10 languages, Bulbul spoke a goal for a ₹60,000 laptop, Saaras heard it, the goal was understood and code read the price as ₹60,000. Saaras detected the right language every time.
 - Hindi and Tamil gave exactly the approved sentences.
-- Bengali, Gujarati, Kannada, Marathi, Odia, Punjabi and Telugu passed the translation check.
+- All eight machine-translated languages passed the translation check.
+- Malayalam needed a fix: `mayura:v1` dropped the EMI tenure from one long sentence in 3 of 3 tries. Now, when a translation fails the check, code tries `sarvam-translate:v1` once with the same check. After the fix, Malayalam passed 3 of 3.
 - **Known limits:**
-  - Malayalam failed the check in 3 of 3 tries (Mayura drops the EMI tenure), so the English summary is shown.
   - In the eight machine-translated languages, category names and "N months" stay in English, because code fills them in after translating.
   - Machine translation can shift the meaning of a sentence. This is why the English is always shown beside it.
 - The model sometimes names Odia `or-IN`; code maps it to Sarvam's `od-IN`.

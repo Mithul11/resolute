@@ -8,7 +8,10 @@ characters, sarvam-translate:v1 at most 2,000 (formal mode only). Both cover the
 The text is translated while it still has {placeholders} for every number. Code
 then checks that each of them is still there, the same number of times (once, in
 practice), with no new ones and no digits added. Only then are the numbers filled
-in. Otherwise the caller shows the English summary.
+in. If mayura:v1 fails that check, sarvam-translate:v1 gets one try with the same
+check (live on 25 Dec 2026, mayura:v1 dropped {emi_tenure} and {emi_total_paid} from
+a long Malayalam EMI sentence 3 times in 3; sarvam-translate:v1 kept them). A failed
+call is not retried. Otherwise the caller shows the English summary.
 
 A value with no digit in it, such as "fits within" in {emi_fits}, is only words:
 code puts it in before translating, so it is translated with its sentence. Tested
@@ -48,10 +51,6 @@ def check_translation(source: str, translated: str) -> str | None:
     return None
 
 
-def _model(text: str) -> str | None:
-    return next((model for model, limit in LIMITS if len(text) <= limit), None)
-
-
 async def translate_summary(client: Any, text: str, values: dict[str, str],
                             language: str) -> tuple[str | None, str | None]:
     """(filled translation, None) or (None, why the English summary is shown instead).
@@ -62,17 +61,22 @@ async def translate_summary(client: Any, text: str, values: dict[str, str],
         return None, f"translation into {language} is not supported"
     words = {k: v for k, v in values.items() if not any(c.isdigit() for c in v)}
     text = PLACEHOLDER.sub(lambda m: words.get(m.group(1), m.group(0)), text)
-    model = _model(text)
-    if model is None:
+    models = [model for model, limit in LIMITS if len(text) <= limit]
+    if not models:
         return None, f"the summary is {len(text)} characters, over the translation limit"
-    try:
-        body = await client.post("/translate", {
-            "input": text, "source_language_code": "en-IN", "target_language_code": language,
-            "model": model, "mode": "formal", "numerals_format": "international"})
-    except SarvamError as exc:
-        return None, f"the translation call failed: {exc}"
-    translated = body.get("translated_text") or ""
-    problem = check_translation(text, translated)
-    if problem:
-        return None, problem
+    problems = []
+    for model in models:  # mayura:v1 first; sarvam-translate:v1 once if its check fails
+        try:
+            body = await client.post("/translate", {
+                "input": text, "source_language_code": "en-IN", "target_language_code": language,
+                "model": model, "mode": "formal", "numerals_format": "international"})
+        except SarvamError as exc:
+            return None, f"the translation call failed: {exc}"
+        translated = body.get("translated_text") or ""
+        problem = check_translation(text, translated)
+        if problem is None:
+            break
+        problems.append(f"{model}: {problem}")
+    else:
+        return None, "; ".join(problems)
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], translated), None
