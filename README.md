@@ -1,9 +1,114 @@
 # Resolute
 
-Resolute turns a goal said in plain words into finished, verified work. Today it
-runs from the command line: you give it a goal such as "I want a ₹60,000 laptop"
-and a bank statement, approve its plan, and it returns checked numbers, prices
-and a calendar of saving reminders.
+Resolute takes a money goal in your own words, such as "I want a ₹60,000 laptop", plus your bank statement, and turns it into a plan in which every number is worked out and checked by code.
+
+> **Status:** Resolute runs today from the command line. The web app, live link and demo video are coming soon.
+
+## The problem
+
+People know what they want to buy, but not what it really costs them each month, or what putting it off costs.
+Ask a chatbot and it will happily calculate for you, but language models invent and miscalculate numbers, and with your money that is not acceptable.
+
+## A real sample run
+
+```
+uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
+```
+
+Every number below was produced by our code from [`samples/statement.csv`](samples/statement.csv), a sample statement with no real person's data. No number was written by a language model.
+
+**From the statement:** you earn ₹32,000 a month and spend ₹26,000, which leaves ₹6,000. Your biggest monthly expenses are Rent (₹10,000), Groceries (₹4,200) and Food delivery (₹4,000). Code also found two subscriptions you said you don't use: CINEBOX and GYMPASS (₹500 a month together).
+
+**Three futures for the ₹60,000 laptop:**
+
+| Future | Per month | Result |
+|---|---|---|
+| Change nothing | save ₹6,000 | goal reached in 10 months |
+| Cut spending (Food delivery ₹2,500 + the two subscriptions ₹500 = ₹3,000) | save ₹9,000 | goal reached in 7 months |
+| Buy now on EMI (16% a year, 12 months; the rate is an assumption you can change) | pay ₹5,443.85 | ₹65,326.22 in all, ₹5,326.22 of extra interest; fits within the ₹6,000 surplus |
+
+**Cost of waiting** (the cut-spending plan, run on 25 Dec 2026, so saving starts 1 Jan 2027; assumes nothing is saved while you wait):
+
+| Start | Goal reached | Avoidable spending while waiting |
+|---|---|---|
+| Now | July 2027 | none |
+| In 1 month | August 2027 | ₹3,000 |
+| In 3 months | October 2027 | ₹9,000 |
+| In 6 months | January 2028 | ₹18,000 |
+
+The same run also searched the web for current laptop prices from ₹30,000 to ₹72,000 (half the budget to 20% over it). Each price is labelled within or over budget and linked to the page it came from. It then made a calendar file of 7 monthly ₹9,000 saving reminders, which is saved only after you say yes.
+
+## How we use Sarvam
+
+**Working today:**
+- **Sarvam-105B** (`sarvam-105b`, chat completions with strict JSON schemas). It does four jobs:
+  1. understands the goal and picks out the words where you state a price;
+  2. proposes a plan made of our tools;
+  3. points to product names and prices in web page text;
+  4. words the final summary.
+
+  Code checks every reply before it is used.
+
+**Next:**
+- **Saaras** (speech to text): say your goal aloud.
+- **Bulbul** (text to speech): hear the result read back.
+
+## Why it can be trusted
+
+- **Code does all the maths.** Spending totals, the three futures, the EMI and the cost of waiting are calculated in Python with exact decimals. The model never calculates.
+- **Code decides when a task is done.** Each task is "verified" only when its check passes. The checks use a different method from the calculation: for example, they simulate the savings and the EMI month by month, and read the calendar file back. A model saying "done" counts for nothing.
+- **The model can't put a number on screen.** The summary is written with placeholders such as `{monthly_surplus}` that code fills in. A reply containing any digit, or one that re-ranks your expenses, is rejected and a fixed template is used instead.
+- **The model points, code reads.** For prices, the model only says where a name and price appear in a web page. Code reads the price itself, checks that the name and price are really on that page, and drops anything it can't confirm.
+- **Plans are checked.** A plan with unknown tools, a loop or the wrong number of tasks is sent back once. If it fails again, code uses a fixed safe plan. Each task is retried at most twice, and a run is capped at 25 steps.
+- **Nothing happens without your yes.** You approve the plan before anything runs, and the calendar file is saved only if you approve it. Resolute never sends email, pays or buys.
+
+**Exactly what is sent to the model:**
+1. Your goal, as you typed it.
+2. The goal in structured form: title, type, language, item and the words where you stated a price. Also yes/no flags (statement attached, price known) and our list of tools.
+3. The item name (for example "laptop") and short pieces of web pages returned by the Tavily price search.
+4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
+
+**Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.
+
+## Languages
+
+Only what we have tested:
+- **Full run with the live model:** English.
+- **Reading the price from your goal** (done by code, covered by automated tests, no model involved): Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia, plus romanised forms such as "60 hazar", "1.2 lakh" and "2 karod".
+
+## Setup
+
+You need Git, Python 3.12 or later, [uv](https://docs.astral.sh/uv/), a Sarvam API key and a Tavily API key.
+
+1. Clone the project:
+   ```
+   git clone https://github.com/Mithul11/resolute.git
+   cd resolute
+   ```
+2. Copy the settings file: `cp .env.example .env`. Then in `.env`, fill in `SARVAM_API_KEY` and `TAVILY_API_KEY`, and change the `DATABASE_URL` line to `DATABASE_URL=` (empty), so that runs are kept in memory.
+3. Install:
+   ```
+   cd backend
+   uv sync
+   ```
+4. Check it works offline (no internet calls, no database):
+   ```
+   uv run pytest -q
+   uv run python scripts/check_expected.py
+   ```
+   All tests should pass; the 2 Postgres tests are skipped without a database. The script should end with `30 of 30 match.`
+5. Run the sample goal (this calls Sarvam and Tavily):
+   ```
+   uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
+   ```
+   Approve the plan with `y`. At the end, answer `y` to save the calendar file to `backend/output/`, or `n` to skip it.
+
+These steps were tested from a fresh clone of this repository.
+
+## Live app and demo video
+
+- **Live link:** coming soon
+- **Demo video:** coming soon
 
 ## Project structure
 
