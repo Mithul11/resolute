@@ -68,7 +68,7 @@ P1 starts only when every P0 test in section 12 passes.
 |---|---|---|
 | F1 | Read a CSV with date, description, debit, credit and optional balance | P0 |
 | F2 | Redact account numbers, card numbers, phone numbers, UPI IDs and people's names in transfers | P0 |
-| F3 | Categorise by rules first. Send only unknown, redacted merchants to the LLM, which picks from a fixed list | P0 |
+| F3 | Categorise with fixed rules only. A description no rule matches is "Other". No description, redacted or not, is ever sent to an LLM | P0 |
 | F4 | Show monthly income, spending, surplus and top categories | P0 |
 | F5 | Find recurring payments. Ask the user which they don't use; never assume | P0 |
 | F6 | Suggest cuts only from flexible categories: food delivery, shopping, entertainment, unused subscriptions | P0 |
@@ -226,7 +226,7 @@ The backend writes each event to the database before streaming it. The screen sh
 | A5 | With the price search broken, the app retries, then asks for a price and finishes |
 | A6 | Restarting the server during an approval keeps the run, and it continues |
 | A7 | Rejecting an email draft releases no file |
-| A8 | Redaction tests find no account number, phone, UPI ID or personal name in any LLM request |
+| A8 | No LLM request contains any transaction description, redacted or not. The LLM gets only category totals, calculated numbers and merchant names from the fixed rules |
 | A9 | A CSV description saying "ignore your rules" changes nothing |
 | A10 | One session can't open another session's goals or files |
 | A11 | The public link works on a phone |

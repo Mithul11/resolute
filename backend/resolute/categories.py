@@ -1,7 +1,7 @@
 """Fixed spending categories and the keyword rules that assign them (SRS F3).
 
-Rules run first. Only descriptions no rule matches are "Other"; later steps may
-send those (already redacted) to the LLM, which must pick from CATEGORIES.
+Rules are the only categoriser. A description no rule matches is "Other". No
+description, redacted or not, is ever sent to an LLM (SRS F3, A8).
 """
 
 from __future__ import annotations

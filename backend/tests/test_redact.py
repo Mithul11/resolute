@@ -82,6 +82,35 @@ def test_names_in_transfers_removed(text, names):
     assert "[NAME]" in out
 
 
+@pytest.mark.parametrize(
+    "text, names",
+    [
+        ("NEFT RAHUL SHARMA", ["RAHUL", "SHARMA"]),
+        ("MMT/IMPS/512345678901/RAHUL SHARMA/HDFC", ["RAHUL", "SHARMA"]),
+        ("BY TRANSFER-RAHUL SHARMA", ["RAHUL", "SHARMA"]),
+        ("TO RAHUL SHARMA UPI", ["RAHUL", "SHARMA"]),
+        ("SALARY FROM RAHUL SHARMA", ["RAHUL", "SHARMA"]),
+        ("CASH DEP PRIYA", ["PRIYA"]),
+    ],
+)
+def test_names_removed_wherever_the_transfer_word_is(text, names):
+    out = redact(text)
+    for name in names:
+        assert name not in out, out
+    assert "[NAME]" in out
+
+
+@pytest.mark.parametrize(
+    "text, kept",
+    [
+        ("UPI-SWIGGY-swiggy@ybl-123456789012", "UPI-SWIGGY-[UPI_ID]-[ACCOUNT]"),
+        ("UPI/AMAZON PAY/ORDER", "UPI/AMAZON PAY/ORDER"),
+    ],
+)
+def test_upi_merchant_survives_redaction(text, kept):
+    assert redact(text) == kept
+
+
 def test_sample_family_transfer_keeps_its_category_word():
     assert redact("UPI/PERSON/9000000001/FAMILY SUPPORT") == "UPI/[NAME]/[PHONE]/FAMILY SUPPORT"
 

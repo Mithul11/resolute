@@ -20,14 +20,20 @@ CARD_MASKED = re.compile(r"(?<![\dX])X{6,15}\d{4}(?!\d)", re.IGNORECASE)
 LONG_DIGITS = re.compile(r"(?<!\d)\d{9,19}(?!\d)")
 PHONE = re.compile(r"(?<![\d+])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 
-TRANSFER_PREFIXES = ("UPI", "IMPS", "NEFT", "RTGS", "TRANSFER", "TRF", "FT")
+# Any of these words anywhere in a description marks it as a transfer between people.
+TRANSFER_WORDS = frozenset({
+    "UPI", "IMPS", "NEFT", "RTGS", "TRANSFER", "TRF", "FT", "MMT", "DEP", "DEPOSIT",
+})
+DIRECTION_WORDS = frozenset({"TO", "FROM", "BY"})
 BANKING_WORDS = frozenset({
-    *TRANSFER_PREFIXES, "P2A", "P2M", "REF", "CR", "DR", "TO", "FROM", "BY", "A/C", "ACCT",
-    "PAYMENT", "ORDER", "RIDE", "SUPPORT", "REFUND", "FOOD", "SALARY", "NO",
+    *TRANSFER_WORDS, *DIRECTION_WORDS, "P2A", "P2M", "REF", "CR", "DR", "A/C", "ACCT",
+    "PAYMENT", "PAY", "ORDER", "RIDE", "SUPPORT", "REFUND", "FOOD", "SALARY", "NO", "CASH",
+    "ATM", "WITHDRAWAL", "SELF", "CREDIT", "DEBIT",
 })
 KEEP_WORDS = RULE_WORDS | BANKING_WORDS
-PLACEHOLDER = re.compile(r"^\[(NAME|PHONE|ACCOUNT|CARD|UPI_ID)\]$")
-NAME_AFTER = re.compile(r"\b(TO|FROM|BY)\b((?:\s+[A-Za-z][A-Za-z.']*)+)", re.IGNORECASE)
+# A word is letters (digits allowed after the first letter); A/C and placeholders are one word.
+WORD = re.compile(r"\[[A-Z_]+\]|\bA/C\b|[A-Za-z][A-Za-z0-9.']*", re.IGNORECASE)
+NAME_RUN = re.compile(r"\[NAME\](?:\s+\[NAME\])+")
 
 
 def _luhn_ok(digits: str) -> bool:
@@ -48,47 +54,46 @@ def _long_digits(match: re.Match[str]) -> str:
 
 
 def _is_kept(word: str) -> bool:
-    return (word.upper() in KEEP_WORDS or bool(PLACEHOLDER.match(word))
-            or word.isdigit())
+    return (word.upper() in KEEP_WORDS or word.startswith("[")
+            or any(c.isdigit() for c in word))
 
 
-def _redact_segment(segment: str) -> str:
-    words = segment.split()
-    if not words or all(_is_kept(w) for w in words):
-        return segment
-    return "[NAME]"
+def _upi_id(match: re.Match[str]) -> str:
+    """Replace a UPI ID, but keep known words glued to it with '-' (UPI-SWIGGY-swiggy@ybl)."""
+    local, handle = match.group(0).split("@", 1)
+    pieces = local.split("-")
+    kept: list[str] = []
+    while len(pieces) > 1 and pieces[0].upper() in KEEP_WORDS:
+        kept.append(pieces.pop(0))
+    return "-".join([*kept, "[UPI_ID]"])
 
 
-def _redact_names_after(match: re.Match[str]) -> str:
-    keyword, tail = match.group(1), match.group(2)
-    words = tail.split()
-    out: list[str] = []
-    for word in words:
-        if _is_kept(word):
-            out.append(word)
-        elif not out or out[-1] != "[NAME]":
-            out.append("[NAME]")
-    return f"{keyword} {' '.join(out)}"
+def _redact_words(text: str) -> str:
+    out = WORD.sub(lambda m: m.group(0) if _is_kept(m.group(0)) else "[NAME]", text)
+    return NAME_RUN.sub("[NAME]", out)
 
 
-def _redact_transfer_names(text: str) -> str:
-    upper = text.upper()
-    for prefix in TRANSFER_PREFIXES:
-        for sep in ("/", "-"):
-            if upper.startswith(prefix + sep):
-                parts = text.split(sep)
-                return sep.join([parts[0], *(_redact_segment(p) for p in parts[1:])])
-        if upper.startswith(prefix + " ") or upper == prefix:
-            return NAME_AFTER.sub(_redact_names_after, text)
+def _redact_names(text: str) -> str:
+    """In a transfer, every unknown word is treated as a name.
+
+    A transfer word anywhere (UPI, NEFT, IMPS, DEP...) makes the whole description
+    suspect. Without one, only words after TO / FROM / BY are suspect.
+    """
+    words = [w.upper() for w in WORD.findall(text)]
+    if any(w in TRANSFER_WORDS for w in words):
+        return _redact_words(text)
+    direction = next((m for m in WORD.finditer(text) if m.group(0).upper() in DIRECTION_WORDS), None)
+    if direction:
+        return text[:direction.end()] + _redact_words(text[direction.end():])
     return text
 
 
 def redact(text: str) -> str:
     """Return the text with personal data replaced by [PLACEHOLDERS]. Idempotent."""
-    out = UPI_ID.sub("[UPI_ID]", text)
+    out = UPI_ID.sub(_upi_id, text)
     out = ACCOUNT_LABELLED.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}{m.group(3)}[ACCOUNT]", out)
     out = CARD_GROUPED.sub("[CARD]", out)
     out = CARD_MASKED.sub("[CARD]", out)
     out = PHONE.sub("[PHONE]", out)
     out = LONG_DIGITS.sub(_long_digits, out)
-    return _redact_transfer_names(out)
+    return _redact_names(out)

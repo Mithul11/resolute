@@ -80,6 +80,14 @@ def merchant_of(description: str) -> str:
     return " ".join(words) or description.upper()
 
 
+def _payee_redacted(description: str) -> bool:
+    """True when the payee is hidden: a [NAME], or placeholders with no known merchant.
+    Such payments may go to different people, so they are never grouped as recurring."""
+    if "[NAME]" in description:
+        return True
+    return "[" in description and match_rule(description) is None
+
+
 def _month_key(tx: Transaction) -> str:
     return f"{tx.date.year:04d}-{tx.date.month:02d}"
 
@@ -108,10 +116,11 @@ def _within_5_percent(a: Decimal, b: Decimal) -> bool:
 
 
 def find_recurring(transactions: list[Transaction]) -> list[Recurring]:
-    """Same merchant, amounts within 5%, 25 to 35 days apart, at least 3 times."""
+    """Same merchant, amounts within 5%, 25 to 35 days apart, at least 3 times.
+    Payments whose payee was redacted are skipped."""
     by_merchant: dict[str, list[Transaction]] = defaultdict(list)
     for tx in transactions:
-        if tx.debit > 0:
+        if tx.debit > 0 and not _payee_redacted(tx.description):
             by_merchant[merchant_of(tx.description)].append(tx)
     found: list[Recurring] = []
     for merchant, txs in by_merchant.items():
