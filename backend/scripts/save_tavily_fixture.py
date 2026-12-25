@@ -13,8 +13,8 @@ from pathlib import Path
 
 import httpx
 
-from resolute.config import get_settings
-from resolute.search import search_body
+from app.config import get_settings
+from app.search import search_body
 
 QUERY = "laptop under 60000 price in India"
 OUT = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "tavily_laptop.json"

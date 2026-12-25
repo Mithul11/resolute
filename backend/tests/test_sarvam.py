@@ -9,8 +9,8 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from resolute.config import Settings
-from resolute.sarvam import (
+from app.config import Settings
+from app.sarvam import (
     SarvamClient,
     SarvamFatalError,
     SarvamOutputError,

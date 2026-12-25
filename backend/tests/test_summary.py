@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from resolute.narrate import template
-from resolute.summary import FIRST, RETRY, TEMPLATE, write_summary
+from app.narrate import template
+from app.summary import FIRST, RETRY, TEMPLATE, write_summary
 from tests.test_graph import FakeSarvam
 
 VALUES = {"monthly_surplus": "₹6,000", "change_nothing_time": "10 months",

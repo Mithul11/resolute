@@ -18,7 +18,7 @@ from typing import Any, TypeVar
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from resolute.config import Settings
+from app.config import Settings
 
 T = TypeVar("T", bound=BaseModel)
 

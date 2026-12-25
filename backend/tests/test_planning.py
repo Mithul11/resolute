@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from resolute.agent_models import PlannedTask
-from resolute.amounts import extract_facts
-from resolute.planning import topo_order, validate_plan
+from app.agent_models import PlannedTask
+from app.amounts import extract_facts
+from app.planning import topo_order, validate_plan
 
 FACTS = extract_facts("I want a ₹60,000 laptop", price_text="₹60,000")
 

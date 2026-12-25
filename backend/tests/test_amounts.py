@@ -10,7 +10,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.amounts import DEFAULT_RATE, DEFAULT_SAVED, DEFAULT_TENURE, extract_facts, parse_money
+from app.amounts import DEFAULT_RATE, DEFAULT_SAVED, DEFAULT_TENURE, extract_facts, parse_money
 
 
 def price(text, pointer):

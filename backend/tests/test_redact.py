@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from resolute.redact import redact
+from app.redact import redact
 
 
 @pytest.mark.parametrize(

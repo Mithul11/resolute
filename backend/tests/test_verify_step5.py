@@ -7,8 +7,8 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.reminders import build_ics, first_month
-from resolute.verify import check_create_reminders, check_search_prices
+from app.reminders import build_ics, first_month
+from app.verify import check_create_reminders, check_search_prices
 
 PAGE = ("the short answer: most buyers should pick the acer aspire 15 as15-42 (ryzen 7 7730u/16gb) "
         "at ₹59,990 — the only 8-core chip in this guide")

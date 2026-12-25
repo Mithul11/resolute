@@ -27,5 +27,5 @@ def no_real_database(monkeypatch):
 @pytest.fixture
 def store(tmp_path):
     """A SQLite file store: a fresh engine on the same file acts like a restarted program."""
-    from resolute.db import Store
-    return Store.connect(f"sqlite:///{tmp_path / 'resolute.db'}")
+    from app.db import Store
+    return Store.connect(f"sqlite:///{tmp_path / 'app.db'}")

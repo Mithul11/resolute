@@ -13,10 +13,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from resolute.amounts import extract_facts
-from resolute.config import load_settings
-from resolute.planner import propose_plan
-from resolute.sarvam import SarvamClient
+from app.amounts import extract_facts
+from app.config import load_settings
+from app.planner import propose_plan
+from app.sarvam import SarvamClient
 
 TEXT = "I want a ₹60,000 laptop"
 GOAL = {"title": "I want a ₹60,000 laptop", "goal_type": "purchase", "deadline": None, "language": "en-IN",

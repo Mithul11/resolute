@@ -27,10 +27,10 @@ from decimal import Decimal, InvalidOperation
 from icalendar import Calendar
 from pydantic import BaseModel
 
-from resolute.amounts import normalise, parse_money
-from resolute.finance import WAIT_ASSUMPTION, Futures, FuturesInput, SpendingSummary
-from resolute.narrate import format_inr
-from resolute.statement import Transaction
+from app.amounts import normalise, parse_money
+from app.finance import WAIT_ASSUMPTION, Futures, FuturesInput, SpendingSummary
+from app.narrate import format_inr
+from app.statement import Transaction
 
 PAISA = Decimal("0.01")
 ZERO = Decimal("0")

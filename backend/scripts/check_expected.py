@@ -11,8 +11,8 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-from resolute.finance import FuturesInput, analyze_spending, compare_futures, to_display
-from resolute.statement import read_statement
+from app.finance import FuturesInput, analyze_spending, compare_futures, to_display
+from app.statement import read_statement
 
 SAMPLES = Path(__file__).resolve().parents[2] / "samples"
 

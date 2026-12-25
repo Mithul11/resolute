@@ -11,10 +11,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from resolute import prompts
-from resolute.agent_models import PlannedTask, PlannerReply
-from resolute.amounts import GoalFacts
-from resolute.planning import validate_plan
+from app import prompts
+from app.agent_models import PlannedTask, PlannerReply
+from app.amounts import GoalFacts
+from app.planning import validate_plan
 
 FIRST, RETRY, FIXED, UNSUPPORTED, FAILED = "first", "retry", "fixed", "unsupported", "failed"
 BUYING = ("purchase", "saving")

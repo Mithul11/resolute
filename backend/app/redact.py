@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from resolute.categories import RULE_WORDS
+from app.categories import RULE_WORDS
 
 UPI_ID = re.compile(r"[\w.\-]+@[A-Za-z][A-Za-z0-9]*\b")
 ACCOUNT_LABELLED = re.compile(

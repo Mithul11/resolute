@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, SecretStr
 
-# resolute/backend/resolute/config.py -> resolute/.env
+# resolute/backend/app/config.py -> resolute/.env
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 

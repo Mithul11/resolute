@@ -12,9 +12,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from resolute.agent_models import PricePointers
-from resolute.amounts import GoalFacts
-from resolute.finance import (
+from app.agent_models import PricePointers
+from app.amounts import GoalFacts
+from app.finance import (
     FLEXIBLE,
     CutError,
     FuturesInput,
@@ -23,9 +23,9 @@ from resolute.finance import (
     compare_futures,
     waiting_options,
 )
-from resolute.reminders import FILENAME, PlanError, build_ics, first_month, savings_plan
-from resolute.sarvam import SarvamError, SarvamFatalError
-from resolute.search import (
+from app.reminders import FILENAME, PlanError, build_ics, first_month, savings_plan
+from app.sarvam import SarvamError, SarvamFatalError
+from app.search import (
     MAX_RESULTS,
     SearchError,
     build_query,
@@ -35,8 +35,8 @@ from resolute.search import (
     read_offer,
     snippets,
 )
-from resolute.statement import Transaction
-from resolute.verify import (
+from app.statement import Transaction
+from app.verify import (
     CheckResult,
     check_analyze_spending,
     check_compare_futures,
@@ -262,7 +262,7 @@ def _reminders(ctx: ToolContext) -> dict:
 
 
 def run_check(name: str, output: dict, ctx: ToolContext) -> list[CheckResult]:
-    from resolute.finance import Futures
+    from app.finance import Futures
 
     if name == "analyze_spending":
         summary = SpendingSummary.model_validate(output["summary"])

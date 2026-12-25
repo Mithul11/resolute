@@ -7,9 +7,9 @@ from decimal import Decimal
 
 from pydantic import ValidationError
 
-from resolute.agent_models import PlannedTask
-from resolute.amounts import GoalFacts
-from resolute.tools import TOOLS
+from app.agent_models import PlannedTask
+from app.amounts import GoalFacts
+from app.tools import TOOLS
 
 MIN_TASKS, MAX_TASKS = 2, 7
 

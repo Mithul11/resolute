@@ -1,6 +1,6 @@
 """Run the real CLI once, live, and save what Tavily and Sarvam really sent back.
 
-Run from backend/ with the same arguments as resolute.cli, for example:
+Run from backend/ with the same arguments as app.cli, for example:
     uv run python scripts/live_price_check.py "I want a ₹60,000 laptop" ../samples/statement.csv \
         --cut "Food delivery=2500" --unused "CINEBOX,GYMPASS"
 
@@ -22,11 +22,11 @@ from pathlib import Path
 
 import httpx
 
-from resolute import cli
-from resolute.config import load_settings
-from resolute.persistence import run_async
-from resolute.sarvam import SarvamClient
-from resolute.search import TavilyClient
+from app import cli
+from app.config import load_settings
+from app.persistence import run_async
+from app.sarvam import SarvamClient
+from app.search import TavilyClient
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 ANSWERS = {"Approve this plan? [y/N]": "y", "Release this calendar file? [y/N]": "n"}

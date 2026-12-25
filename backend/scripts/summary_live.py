@@ -15,12 +15,12 @@ from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
-from resolute.config import load_settings
-from resolute.finance import FuturesInput, analyze_spending, compare_futures
-from resolute.narrate import summary_values
-from resolute.sarvam import SarvamClient
-from resolute.statement import read_statement
-from resolute.summary import write_summary
+from app.config import load_settings
+from app.finance import FuturesInput, analyze_spending, compare_futures
+from app.narrate import summary_values
+from app.sarvam import SarvamClient
+from app.statement import read_statement
+from app.summary import write_summary
 
 SAMPLE = Path(__file__).resolve().parents[2] / "samples" / "statement.csv"
 

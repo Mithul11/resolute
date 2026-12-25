@@ -12,8 +12,8 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from pydantic import BaseModel, Field
 
-from resolute.categories import match_rule
-from resolute.statement import Transaction
+from app.categories import match_rule
+from app.statement import Transaction
 
 ZERO = Decimal("0")
 MAX_CUT_SHARE = Decimal("0.70")

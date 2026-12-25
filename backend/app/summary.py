@@ -10,10 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from resolute import prompts
-from resolute.agent_models import SummaryReply
-from resolute.narrate import fill, template
-from resolute.sarvam import SarvamError
+from app import prompts
+from app.agent_models import SummaryReply
+from app.narrate import fill, template
+from app.sarvam import SarvamError
 
 FIRST, RETRY, TEMPLATE = "first", "retry", "template"
 

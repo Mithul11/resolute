@@ -13,11 +13,11 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from test_graph import CHOICES, CIRCULAR, GOAL, GOOD_PLAN, SUMMARY, UNKNOWN_TOOL, FakeSarvam
 
-import resolute.execution as exec_mod
-import resolute.tools as tools_mod
-from resolute.db import Store
-from resolute.runner import Runner, resume_unfinished
-from resolute.tools import FatalToolError, ToolError, TransientToolError, error_for_status
+import app.execution as exec_mod
+import app.tools as tools_mod
+from app.db import Store
+from app.runner import Runner, resume_unfinished
+from app.tools import FatalToolError, ToolError, TransientToolError, error_for_status
 
 TEXT = "I want a ₹60,000 laptop"
 
@@ -32,7 +32,7 @@ def run(coro):
 
 @pytest.fixture
 def db_path(tmp_path):
-    return f"sqlite:///{tmp_path / 'resolute.db'}"
+    return f"sqlite:///{tmp_path / 'app.db'}"
 
 
 @pytest.fixture

@@ -9,9 +9,9 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.finance import FuturesInput, analyze_spending, compare_futures, waiting_options
-from resolute.statement import read_statement
-from resolute.verify import (
+from app.finance import FuturesInput, analyze_spending, compare_futures, waiting_options
+from app.statement import read_statement
+from app.verify import (
     check_analyze_spending,
     check_compare_futures,
     check_cost_of_waiting,

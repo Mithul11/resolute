@@ -19,8 +19,8 @@ from urllib.parse import urlparse
 
 import httpx
 
-from resolute.amounts import MONTHLY_AFTER, normalise, parse_money
-from resolute.config import Settings
+from app.amounts import MONTHLY_AFTER, normalise, parse_money
+from app.config import Settings
 
 BROKEN_URL = "https://127.0.0.1:9"  # "Break a tool": nothing listens here, so the failure is real
 MAX_RESULTS = 8

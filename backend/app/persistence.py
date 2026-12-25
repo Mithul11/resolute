@@ -22,7 +22,7 @@ from typing import Any, TypeVar
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 
-from resolute.db import DatabaseError, Store, database_urls
+from app.db import DatabaseError, Store, database_urls
 
 T = TypeVar("T")
 

@@ -8,8 +8,8 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute import cli
-from resolute.cli import make_answer, parse_args, render, write_released
+from app import cli
+from app.cli import make_answer, parse_args, render, write_released
 
 
 def test_cuts_and_unused_from_flags():

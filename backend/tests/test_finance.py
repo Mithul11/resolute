@@ -8,7 +8,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.finance import (
+from app.finance import (
     CutError,
     FinanceError,
     FuturesInput,
@@ -24,8 +24,8 @@ from resolute.finance import (
     months_to_goal,
     to_display,
 )
-from resolute.redact import redact
-from resolute.statement import Transaction, read_statement
+from app.redact import redact
+from app.statement import Transaction, read_statement
 
 HEADER = "date,description,debit,credit,balance\n"
 

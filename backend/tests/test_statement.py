@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from resolute.statement import MAX_ROWS, StatementError, read_statement
+from app.statement import MAX_ROWS, StatementError, read_statement
 
 HEADER = "date,description,debit,credit,balance\n"
 

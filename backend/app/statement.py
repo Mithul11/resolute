@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 
 from pydantic import BaseModel
 
-from resolute.redact import redact
+from app.redact import redact
 
 REQUIRED_COLUMNS = ("date", "description", "debit", "credit")
 EXPECTED = "date, description, debit, credit, balance (optional)"

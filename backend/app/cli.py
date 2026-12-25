@@ -1,6 +1,6 @@
 """Run one goal from the command line.
 
-    uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv \
+    uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv \
         --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
 
 Prints every event, asks you to approve the plan, then prints the verified result.
@@ -19,13 +19,13 @@ import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from resolute.config import load_settings
-from resolute.db import DatabaseError
-from resolute.persistence import open_persistence, run_async
-from resolute.runner import Answer, Choices, Runner, drive_to_end, resume_unfinished
-from resolute.sarvam import SarvamClient, SarvamError
-from resolute.search import TavilyClient
-from resolute.statement import StatementError
+from app.config import load_settings
+from app.db import DatabaseError
+from app.persistence import open_persistence, run_async
+from app.runner import Answer, Choices, Runner, drive_to_end, resume_unfinished
+from app.sarvam import SarvamClient, SarvamError
+from app.search import TavilyClient
+from app.statement import StatementError
 
 
 def _cut(text: str) -> tuple[str, Decimal]:
@@ -40,7 +40,7 @@ def _cut(text: str) -> tuple[str, Decimal]:
 
 
 def parse_args(argv: list[str]) -> tuple[argparse.Namespace, Choices]:
-    p = argparse.ArgumentParser(prog="python -m resolute.cli", description="Run one goal.")
+    p = argparse.ArgumentParser(prog="python -m app.cli", description="Run one goal.")
     p.add_argument("goal", nargs="?", help="the goal in your own words; leave out to only resume")
     p.add_argument("statement", nargs="?", help="bank statement CSV")
     p.add_argument("--cut", action="append", type=_cut, default=[],

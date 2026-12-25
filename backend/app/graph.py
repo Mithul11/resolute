@@ -20,19 +20,19 @@ from typing import Annotated, Any, Protocol, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from resolute import prompts
-from resolute.agent_models import GoalIntake
-from resolute.amounts import GoalFacts, extract_facts
-from resolute.db import Store
-from resolute.execution import DONE, ev, next_ready, results_text, task_nodes
-from resolute.narrate import format_inr, summary_values
-from resolute.planner import FAILED, FIXED, UNSUPPORTED, propose_plan
-from resolute.summary import TEMPLATE as SUMMARY_TEMPLATE
-from resolute.summary import write_summary
-from resolute.planning import topo_order
-from resolute.sarvam import SarvamError
-from resolute.search import build_query
-from resolute.tools import Choices
+from app import prompts
+from app.agent_models import GoalIntake
+from app.amounts import GoalFacts, extract_facts
+from app.db import Store
+from app.execution import DONE, ev, next_ready, results_text, task_nodes
+from app.narrate import format_inr, summary_values
+from app.planner import FAILED, FIXED, UNSUPPORTED, propose_plan
+from app.summary import TEMPLATE as SUMMARY_TEMPLATE
+from app.summary import write_summary
+from app.planning import topo_order
+from app.sarvam import SarvamError
+from app.search import build_query
+from app.tools import Choices
 
 __all__ = ["LLM", "State", "build_graph", "ev"]
 

@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from resolute.config import load_settings
-from resolute.db import TABLES, DatabaseError, Store, attempts, database_urls
+from app.config import load_settings
+from app.db import TABLES, DatabaseError, Store, attempts, database_urls
 
 
 def test_tests_never_see_the_real_database_url():

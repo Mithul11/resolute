@@ -12,9 +12,9 @@ import pytest
 from sqlalchemy import text
 from test_graph import CHOICES, GOAL, GOOD_PLAN, SUMMARY, FakeSarvam
 
-from resolute.config import ENV_FILE, read_env_file
-from resolute.persistence import open_persistence, run_async
-from resolute.runner import Runner
+from app.config import ENV_FILE, read_env_file
+from app.persistence import open_persistence, run_async
+from app.runner import Runner
 
 TEST_URL = os.environ.get("TEST_DATABASE_URL") or read_env_file(ENV_FILE).get("TEST_DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(not TEST_URL, reason="set TEST_DATABASE_URL to run the Postgres tests")

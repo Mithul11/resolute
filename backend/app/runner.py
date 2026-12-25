@@ -21,11 +21,11 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
-from resolute.db import Store
-from resolute.graph import LLM, State, build_graph, ev
-from resolute.statement import read_statement
-from resolute.tools import Choices
-from resolute.verify import count_data_rows
+from app.db import Store
+from app.graph import LLM, State, build_graph, ev
+from app.statement import read_statement
+from app.tools import Choices
+from app.verify import count_data_rows
 
 __all__ = ["MAX_STEPS", "Answer", "Choices", "Runner", "drive_to_end", "resume_unfinished"]
 

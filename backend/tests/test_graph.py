@@ -15,12 +15,12 @@ from decimal import Decimal as D
 import httpx
 import pytest
 
-import resolute.execution as exec_mod
-import resolute.tools as tools_mod
-from resolute.config import Settings
-from resolute.runner import Choices, Runner
-from resolute.redact import redact
-from resolute.sarvam import SarvamClient
+import app.execution as exec_mod
+import app.tools as tools_mod
+from app.config import Settings
+from app.runner import Choices, Runner
+from app.redact import redact
+from app.sarvam import SarvamClient
 
 GOAL = {"title": "Buy a laptop", "goal_type": "purchase", "deadline": None,
         "language": "en-IN", "missing_facts": [], "price_text": "₹60,000", "saved_text": None}

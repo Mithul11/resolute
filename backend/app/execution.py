@@ -16,12 +16,12 @@ from typing import Any
 
 from langgraph.types import interrupt
 
-from resolute.amounts import GoalFacts, parse_money
-from resolute.db import Store
-from resolute.narrate import format_inr, waiting_lines
-from resolute.reminders import IST, add_months
-from resolute.statement import Transaction
-from resolute.tools import (
+from app.amounts import GoalFacts, parse_money
+from app.db import Store
+from app.narrate import format_inr, waiting_lines
+from app.reminders import IST, add_months
+from app.statement import Transaction
+from app.tools import (
     TOOLS,
     Choices,
     FatalToolError,

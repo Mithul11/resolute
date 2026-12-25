@@ -12,7 +12,7 @@ Ask a chatbot and it will happily calculate for you, but language models invent 
 ## A real sample run
 
 ```
-uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
+uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
 ```
 
 Every number below was produced by our code from [`samples/statement.csv`](samples/statement.csv), a sample statement with no real person's data. No number was written by a language model.
@@ -43,7 +43,7 @@ The same run also searched the web for current laptop prices from ₹30,000 to �
 Add `--break-search` and the price search is sent to an address that can't be reached, so you can watch the run recover:
 
 ```
-uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS --break-search
+uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS --break-search
 ```
 
 Real output from that run on 25 Dec 2026, shortened (every line is copied as printed):
@@ -133,7 +133,7 @@ You need Git, Python 3.12 or later, [uv](https://docs.astral.sh/uv/), a Sarvam A
    All tests should pass; the 2 Postgres tests are skipped without a database. The script should end with `30 of 30 match.`
 5. Run the sample goal (this calls Sarvam and Tavily):
    ```
-   uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
+   uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
    ```
    Approve the plan with `y`. At the end, answer `y` to save the calendar file to `backend/output/`, or `n` to skip it.
 
@@ -146,16 +146,12 @@ These steps were tested from a fresh clone of this repository.
 
 ## Project structure
 
-### Why there are two `resolute` folders
+### Where the code lives
 
-- The **outer** `resolute/` is the project (the git repository). It holds the
-  docs, the sample data and the `backend/` folder.
-- The **inner** `backend/resolute/` is the Python package: the app's code.
-  Python finds code by package name, so `python -m resolute.cli` means "run
-  `cli.py` inside the `resolute` package". That package must live in a folder
-  called `resolute`, which is why the name appears twice.
-
-Think of it as `project/backend/package`: same name, different jobs.
+- `resolute/` is the project (the git repository). It holds the docs, the sample
+  data and the `backend/` folder.
+- `backend/app/` is the Python package: the app's code. Python finds code by
+  package name, so `python -m app.cli` means "run `cli.py` inside the `app` package".
 
 ### Folder tree
 
@@ -174,7 +170,7 @@ resolute/                      the project (git repository)
 └── backend/                   everything Python
     ├── pyproject.toml         the Python project: name, version, libraries
     ├── uv.lock                exact library versions, so every install is the same
-    ├── resolute/              the app's code (the Python package)
+    ├── app/                   the app's code (the Python package)
     │   ├── __init__.py        marks the folder as a package; one-line description
     │   ├── cli.py             the command you run; asks your questions, prints the result
     │   ├── config.py          reads settings and keys from the environment or .env
@@ -214,7 +210,7 @@ Folders you can ignore (VS Code hides them): `.venv` (installed libraries),
 
 From typing the command to seeing the result:
 
-1. **You run** `uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv ...`
+1. **You run** `uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv ...`
    → `cli.py` reads your arguments.
 2. **Settings** are loaded from `.env` → `config.py`.
 3. **The database opens** (or memory, if there is no `DATABASE_URL`) → `persistence.py`, `db.py`.
@@ -264,5 +260,5 @@ Run each from the `backend/` folder with `uv run python scripts/<name>.py`.
 cd backend
 uv run pytest -q                          # all tests (no internet calls, no real database)
 uv run python scripts/check_expected.py   # the sample numbers still match
-uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
+uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
 ```

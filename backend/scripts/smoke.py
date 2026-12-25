@@ -12,8 +12,8 @@ import sys
 import httpx
 from pydantic import BaseModel
 
-from resolute.config import get_settings
-from resolute.sarvam import SarvamClient, SarvamError
+from app.config import get_settings
+from app.sarvam import SarvamClient, SarvamError
 
 
 class SmokeReply(BaseModel):

@@ -14,8 +14,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from resolute.config import Settings
-from resolute.search import (
+from app.config import Settings
+from app.search import (
     BROKEN_URL,
     MONEY_MARK,
     PER_PAGE,
@@ -345,12 +345,12 @@ def o(url, name, price):
 def test_shown_within_budget_first_closest_at_top_then_over():
     offers = [o("a.in", "A", "40000"), o("b.in", "B", "59000"), o("c.in", "C", "61000"),
               o("d.in", "D", "70000"), o("e.in", "E", "55000")]
-    from resolute.search import choose_shown
+    from app.search import choose_shown
     assert [x["name"] for x in choose_shown(offers, PRICE)] == ["B", "E", "A", "C", "D"]
 
 
 def test_at_most_3_per_page_when_other_pages_have_results():
-    from resolute.search import choose_shown
+    from app.search import choose_shown
     one_page = [o("a.in", f"A{i}", str(59000 - i)) for i in range(6)]
     shown = choose_shown([*one_page, o("b.in", "B", "40000")], PRICE)
     assert [x["name"] for x in shown] == ["A0", "A1", "A2", "B"]
@@ -358,7 +358,7 @@ def test_at_most_3_per_page_when_other_pages_have_results():
 
 
 def test_at_most_8_are_shown():
-    from resolute.search import choose_shown
+    from app.search import choose_shown
     many = [o(f"p{i}.in", f"N{i}", str(50000 + i)) for i in range(12)]
     assert len(choose_shown(many, PRICE)) == 8
 
@@ -375,12 +375,12 @@ def test_at_most_8_are_shown():
     ("https://amazon.in.evil.example/hp", "article"),
 ])
 def test_page_kind(url, kind):
-    from resolute.search import page_kind
+    from app.search import page_kind
     assert page_kind(url) == kind
 
 
 def test_all_eight_live_pages_are_articles_with_their_own_dates():
-    from resolute.search import page_date, page_kind
+    from app.search import page_date, page_kind
     results = LIVE["reply"]["results"]
     assert {page_kind(r["url"]) for r in results} == {"article"}
     dates = {r["url"].split("/")[2]: page_date(r) for r in results}
@@ -391,9 +391,9 @@ def test_all_eight_live_pages_are_articles_with_their_own_dates():
 def test_search_prices_on_live_replies_shows_at_most_8_and_passes_its_check():
     from datetime import UTC, datetime
 
-    from resolute.agent_models import PricePointers
-    from resolute.amounts import extract_facts
-    from resolute.tools import Choices, ToolContext, run_check, run_tool
+    from app.agent_models import PricePointers
+    from app.amounts import extract_facts
+    from app.tools import Choices, ToolContext, run_check, run_tool
 
     class LLM:
         async def chat_json(self, messages, model, *, max_tokens):

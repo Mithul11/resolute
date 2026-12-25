@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-from resolute.narrate import format_inr
+from app.narrate import format_inr
 
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_EVENTS = 60

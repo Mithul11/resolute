@@ -6,7 +6,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from resolute.narrate import (
+from app.narrate import (
     PLACEHOLDER,
     TEMPLATE,
     fill,

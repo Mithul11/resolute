@@ -17,15 +17,15 @@ import pytest
 from icalendar import Calendar
 from langgraph.checkpoint.memory import InMemorySaver
 
-from resolute.agent_models import GoalIntake
-from resolute.amounts import extract_facts
-from resolute.cli import write_released
-from resolute.config import Settings
-from resolute.execution import ENTERED, NO_LIVE
-from resolute.planning import validate_plan
-from resolute.agent_models import PlannedTask
-from resolute.runner import Runner, drive_to_end
-from resolute.search import TavilyClient, snippets
+from app.agent_models import GoalIntake
+from app.amounts import extract_facts
+from app.cli import write_released
+from app.config import Settings
+from app.execution import ENTERED, NO_LIVE
+from app.planning import validate_plan
+from app.agent_models import PlannedTask
+from app.runner import Runner, drive_to_end
+from app.search import TavilyClient, snippets
 from tests.test_graph import CHOICES, GOAL, SUMMARY, FakeSarvam, t
 
 TEXT = "I want a ₹60,000 laptop"
