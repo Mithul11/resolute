@@ -1,0 +1,99 @@
+"""The summary: the LLM writes words with {placeholders}; code fills in every number.
+
+Any digit the LLM typed, or any placeholder we don't know, rejects its text and
+the fixed template is used instead (SRS section 6, CLAUDE.md rule 1).
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+
+TEMPLATE = (
+    "You earn {monthly_income} a month and spend {monthly_spend}, which leaves {monthly_surplus}. "
+    "Your biggest spending is {top_category} at {top_category_amount} a month. "
+    "The goal costs {price} and you still need {remaining}. "
+    "If you change nothing and save {change_nothing_monthly} a month, it takes {change_nothing_time}. "
+    "With the cuts you chose ({cut_total} a month), you save {cut_spending_monthly} a month "
+    "and it takes {cut_spending_time}. "
+    "On EMI at {emi_rate} for {emi_tenure}, you pay {emi_monthly} a month, {emi_total_paid} in all, "
+    "which is {emi_extra_interest} of extra interest; this EMI {emi_fits} your monthly surplus."
+)
+
+
+def format_inr(amount: Decimal) -> str:
+    """₹ with Indian digit grouping, paise only when not whole: ₹1,20,000 or ₹5,443.85."""
+    value = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sign = "-" if value < 0 else ""
+    whole, _, paise = f"{abs(value):.2f}".partition(".")
+    head, tail = whole[:-3], whole[-3:]
+    groups = []
+    while len(head) > 2:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        groups.insert(0, head)
+    grouped = ",".join([*groups, tail])
+    return f"{sign}₹{grouped}" + ("" if paise == "00" else f".{paise}")
+
+
+def months_text(months: int | None) -> str:
+    if months is None:
+        return "never at this rate"
+    return "1 month" if months == 1 else f"{months} months"
+
+
+def fill(text: str, values: dict[str, str]) -> tuple[str | None, str | None]:
+    """(filled text, None) or (None, reason it was rejected)."""
+    if not text.strip():
+        return None, "the summary was empty"
+    names = PLACEHOLDER.findall(text)
+    unknown = sorted(set(names) - values.keys())
+    if unknown:
+        return None, f"the summary used unknown placeholders: {', '.join(unknown)}"
+    rest = PLACEHOLDER.sub("", text)
+    if any(c.isdigit() for c in rest):
+        return None, "the summary typed a number itself instead of using a placeholder"
+    if "{" in rest or "}" in rest:
+        return None, "the summary had a broken placeholder"
+    return PLACEHOLDER.sub(lambda m: values[m.group(1)], text), None
+
+
+def template(values: dict[str, str]) -> str:
+    return PLACEHOLDER.sub(lambda m: values[m.group(1)], TEMPLATE)
+
+
+def summary_values(analysis: dict, futures: dict, inputs: dict) -> dict[str, str]:
+    """Every value the summary may show, already formatted by code.
+
+    Only calculated numbers, category names and subscription merchants from our
+    rules. No transaction description is ever included.
+    """
+    d = Decimal
+    top = analysis["top_categories"][0] if analysis["top_categories"] else ["none", "0"]
+    subs = sorted({r["merchant"] for r in analysis["recurring_subscriptions"]})
+    emi = futures["emi"]
+    return {
+        "monthly_income": format_inr(d(analysis["monthly_income"])),
+        "monthly_spend": format_inr(d(analysis["monthly_spend"])),
+        "monthly_surplus": format_inr(d(analysis["monthly_surplus"])),
+        "top_category": top[0],
+        "top_category_amount": format_inr(d(top[1])),
+        "subscriptions": ", ".join(subs) if subs else "none found",
+        "price": format_inr(d(inputs["price"])),
+        "already_saved": format_inr(d(inputs["already_saved"])),
+        "remaining": format_inr(d(futures["remaining"])),
+        "change_nothing_monthly": format_inr(d(futures["change_nothing"]["monthly"])),
+        "change_nothing_time": months_text(futures["change_nothing"]["months"]),
+        "cut_spending_monthly": format_inr(d(futures["cut_spending"]["monthly"])),
+        "cut_spending_time": months_text(futures["cut_spending"]["months"]),
+        "cut_total": format_inr(d(futures["cut_spending"]["total_cut"])),
+        "emi_monthly": format_inr(d(emi["emi"])),
+        "emi_tenure": months_text(emi["tenure_months"]),
+        "emi_rate": f"{d(emi['annual_rate_percent']).normalize():f}%",
+        "emi_extra_interest": format_inr(d(emi["extra_interest"])),
+        "emi_total_paid": format_inr(d(emi["total_paid"])),
+        "emi_fits": "fits within" if emi["fits_in_surplus"] else "is more than",
+    }

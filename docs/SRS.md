@@ -118,15 +118,17 @@ Each tool has a Pydantic input and output model, a timeout and a check.
 
 | Tool | What it does | Code check before "verified" |
 |---|---|---|
-| `analyze_spending` | Statement to totals and recurring payments | Category totals equal total debits; row count matches the file |
-| `compare_futures` | Builds the three futures | Recalculating from saved inputs gives the same numbers |
+| `analyze_spending` | Statement to totals and recurring payments | Debits and credits added up directly from the transactions match the totals, the category totals and the monthly figures; row count matches the file |
+| `compare_futures` | Builds the three futures | Month-by-month simulation, not the formulas: savings reach the goal in month N and not in month N−1; the EMI balance ends at 0 within 1 paisa; the interest added each month sums to the extra interest |
 | `search_prices` | Tavily search, then extracts prices | At least 2 results; each has an https link; the price appears in that page's returned text |
 | `web_research` | Finds sources for a topic | At least 3 sources from 2 or more sites |
 | `write_report` | Makes a PDF | File opens; has the required sections; every cited link came from the research |
 | `create_reminders` | Makes an `.ics` file | File parses; event count and dates match the plan |
 | `draft_email` | Makes an email draft | Has subject and body; no unfilled placeholders; marked "not sent" |
 
-LLM-written text shown with money must be checked too. Every number in it must exist in the calculated data. If not, use a fixed template instead.
+Checks use a different method from the tool, so a wrong formula is caught rather than repeated.
+
+LLM-written text shown with money never contains a number the LLM typed. The LLM writes placeholders such as `{change_nothing_months}` and code fills them in. Any digit it typed, or any unknown placeholder, rejects the text and a fixed template is used instead.
 
 ## 7. Agent design
 
