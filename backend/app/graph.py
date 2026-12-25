@@ -29,6 +29,7 @@ from app.narrate import format_inr, summary_values
 from app.planner import FAILED, FIXED, UNSUPPORTED, propose_plan
 from app.summary import TEMPLATE as SUMMARY_TEMPLATE
 from app.summary import write_summary
+from app.mayura import translate_summary
 from app.planning import topo_order
 from app.sarvam import SarvamError
 from app.search import build_query
@@ -63,6 +64,7 @@ class State(TypedDict, total=False):
     current: str | None
     status: str
     message: str
+    summary: dict | None  # the futures summary alone: text and language, for Bulbul
     steps: int
     events: Annotated[list[dict], operator.add]
 
@@ -169,13 +171,15 @@ def build_graph(llm: LLM, store: Store, sleep: Callable[[float], Awaitable[None]
                 message = "TEST: price search broken on purpose.\n" + message
             return end(s, "failed", message, ev("run_finished", status="failed", message=message))
         events: list[dict] = []
-        message = await _summary(s, events)
+        summary: list[str] = []  # [text, language] once the futures summary is written
+        message = await _summary(s, events, summary)
         extra = results_text(s)
         message = f"{message}\n\n{extra}" if extra else message
         events.append(ev("run_finished", status="done", message=message))
-        return out(s, events, status="done", message=message)
+        return out(s, events, status="done", message=message,
+                   summary=dict(zip(("text", "language"), summary)) or None)
 
-    async def _summary(s: State, events: list[dict]) -> str:
+    async def _summary(s: State, events: list[dict], summary: list[str]) -> str:
         by_tool = {t["tool"]: s["outputs"][f"{tid}:{t['attempt']}"] for tid, t in s["tasks"].items()}
         if "analyze_spending" not in by_tool:
             return "Every task was done."
@@ -186,12 +190,22 @@ def build_graph(llm: LLM, store: Store, sleep: Callable[[float], Awaitable[None]
                     f"{format_inr(Decimal(a['monthly_surplus']))}.")
         fut = by_tool["compare_futures"]
         values = summary_values(by_tool["analyze_spending"]["summary"], fut["futures"], fut["input"])
-        result = await write_summary(llm, values, s["goal"]["language"])
+        result = await write_summary(llm, values, "en-IN")  # Mayura translates it after
         events.extend(ev("summary_rejected", **r) for r in result.rejected)  # text holds no numbers
         if result.outcome == SUMMARY_TEMPLATE:
             events.append(ev("recovery_chosen", choice="use the fixed template",
                              reason=result.rejected[-1]["reason"]))
-        return result.text + "\n\n" + " ".join(fut["futures"]["notes"])
+        text, language = result.text, "en-IN"
+        wanted = s["goal"].get("language") or "en-IN"
+        if wanted != "en-IN":
+            translated, problem = await translate_summary(llm, result.raw, values, wanted)
+            if translated is None:
+                events.append(ev("recovery_chosen", choice="show the English summary", reason=problem))
+            else:
+                text, language = translated, wanted
+                events.append(ev("summary_translated", language=wanted))
+        summary[:] = [text, language]
+        return text + "\n\n" + " ".join(fut["futures"]["notes"])
 
     def route_next(s: State) -> str:
         return "execute" if s["status"] == "running" and next_ready(s) else "finish"

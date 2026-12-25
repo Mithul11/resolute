@@ -1,4 +1,5 @@
-"""Async client for the Sarvam 105B chat API.
+"""Async client for the Sarvam APIs: the 105B chat model, and one POST used by
+saaras.py (speech to text), mayura.py (translate) and bulbul.py (text to speech).
 
 Recovery rules (SRS section 8):
 - Timeout, 429, 503: wait 2 s, then 4 s; at most 2 retries.
@@ -102,13 +103,22 @@ class SarvamClient:
     async def aclose(self) -> None:
         await self._http.aclose()
 
-    async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    async def post(self, path: str, payload: dict[str, Any] | None = None, *,
+                   files: dict[str, Any] | None = None, data: dict[str, str] | None = None) -> dict[str, Any]:
+        """POST JSON, or a multipart form with files, with the same retry rules."""
+        return await self._post(path, payload, files=files, data=data)
+
+    async def _post(self, path: str, payload: dict[str, Any] | None, *,
+                    files: dict[str, Any] | None = None, data: dict[str, str] | None = None) -> dict[str, Any]:
         """POST with the retry rules. Returns the decoded JSON body."""
         attempts = len(RETRY_DELAYS_S) + 1
         last_problem = ""
         for attempt in range(attempts):
             try:
-                response = await self._http.post(path, json=payload)
+                if files is not None:
+                    response = await self._http.post(path, files=files, data=data)
+                else:
+                    response = await self._http.post(path, json=payload)
             except httpx.TimeoutException:
                 last_problem = "timed out"
             except httpx.TransportError as exc:

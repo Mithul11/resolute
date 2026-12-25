@@ -50,6 +50,12 @@ class FakeSarvam:
         self.requests: list[str] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path != "/v2/chat/completions":  # /translate, /speech-to-text, /text-to-speech
+            self.requests.append(f"{path} {request.content[:2000]!r}")
+            item = self.script[path].pop(0)
+            return httpx.Response(item, json={"error": {"message": "fake"}}) if isinstance(item, int) \
+                else httpx.Response(200, json=item)
         body = json.loads(request.content)
         self.requests.append(json.dumps(body, ensure_ascii=False))
         name = body["response_format"]["json_schema"]["name"]
@@ -65,7 +71,8 @@ class FakeSarvam:
                             transport=httpx.MockTransport(self.handler), sleep=no_sleep)
 
     def names(self) -> list[str]:
-        return [json.loads(r)["response_format"]["json_schema"]["name"] for r in self.requests]
+        return [json.loads(r)["response_format"]["json_schema"]["name"] if r.startswith("{")
+                else r.split(" ", 1)[0] for r in self.requests]
 
 
 def run_goal(fake, text, statement, *, approve=True, choices=CHOICES, max_steps=25):

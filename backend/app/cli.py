@@ -6,6 +6,11 @@
 Prints every event, asks you to approve the plan, then prints the verified result.
 On start it first resumes any run the last program left unfinished.
 
+--voice FILE says the goal from a recording (WAV or M4A, at most 28 seconds) in
+place of typing it: you see the text Saaras heard and confirm it before anything
+runs. --speak saves the summary read aloud by Bulbul as an MP3 in --out.
+If either fails, the run still gives its result as text.
+
 --yes approves only the new goal's plan. Resumed runs, typing a price and
 releasing a file are always asked. --break-search sends the price search to an
 unreachable address, so you can watch recovery (SRS section 8, A5).
@@ -24,6 +29,9 @@ from app.db import DatabaseError
 from app.persistence import open_persistence, run_async
 from app.runner import Answer, Choices, Runner, drive_to_end, resume_unfinished
 from app.sarvam import SarvamClient, SarvamError
+from app.bulbul import FILENAME as SPEECH_FILE
+from app.bulbul import SpeechError, speak
+from app.saaras import VoiceError, transcribe
 from app.search import TavilyClient
 from app.statement import StatementError
 
@@ -50,7 +58,11 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, Choices]:
     p.add_argument("--break-search", action="store_true",
                    help="test: send the price search to an unreachable address")
     p.add_argument("--out", default="output", help="folder for files you approve (default: output)")
+    p.add_argument("--voice", metavar="AUDIO", help="say the goal: a WAV or M4A recording, at most 28 s")
+    p.add_argument("--speak", action="store_true", help="save the summary read aloud as an MP3")
     args = p.parse_args(argv)
+    if args.voice and args.statement is None:  # with --voice the only positional is the statement
+        args.goal, args.statement = None, args.goal
     unused = [u.strip().upper() for u in args.unused.split(",") if u.strip()]
     return args, Choices(cuts=dict(args.cut), unused=unused)
 
@@ -76,6 +88,44 @@ def _show_approval(req: dict) -> None:
 
 def _yes(question: str) -> bool:
     return input(question).strip().lower() in ("y", "yes")
+
+
+async def goal_from_voice(llm: SarvamClient, path: Path) -> str | None:
+    """The goal from a recording, confirmed by the user. Typed instead if voice fails."""
+    try:
+        heard = await transcribe(llm, path.read_bytes(), path.name)
+    except (OSError, VoiceError, SarvamError) as exc:
+        print(f"Couldn't use the recording: {exc}")
+        try:
+            typed = input("Type your goal instead (or Enter to stop): ").strip()
+        except EOFError:
+            typed = ""
+        return typed or None
+    print(f"\nI heard ({heard.language_code or 'language not detected'}, {heard.seconds:.0f} s):\n  {heard.text}")
+    try:
+        typed = input("Press Enter to use this goal, or type it the way you meant it: ").strip()
+    except EOFError:
+        print("No answer, so no run was started.")
+        return None
+    return typed or heard.text
+
+
+async def save_speech(llm: SarvamClient, result: dict | None, out_dir: Path) -> Path | None:
+    """The summary read aloud, saved as an MP3. On failure, says so; the text result stands."""
+    summary = (result or {}).get("summary")
+    if not summary:
+        print("\nNothing to read aloud: this run has no summary.")
+        return None
+    try:
+        audio = await speak(llm, summary["text"], summary["language"])
+    except (SpeechError, SarvamError) as exc:
+        print(f"\nCouldn't read the summary aloud ({exc}). The text above is the full result.")
+        return None
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / SPEECH_FILE
+    path.write_bytes(audio)
+    print(f"\nSaved the summary read aloud: {path}")
+    return path
 
 
 def make_answer(auto_yes_plan: bool) -> Answer:
@@ -144,6 +194,10 @@ async def main(argv: list[str]) -> int:
             for resumed in await resume_unfinished(llm, store, saver, on_event=show, search=search,
                                                    answer=make_answer(False)):  # never --yes
                 _print_result(resumed.result, out_dir)
+            if args.voice:
+                args.goal = await goal_from_voice(llm, Path(args.voice))
+                if args.goal is None:
+                    return 1
             if args.goal is None:
                 return 0
             runner = Runner(llm, store=store, checkpointer=saver, on_event=show, search=search)
@@ -153,9 +207,12 @@ async def main(argv: list[str]) -> int:
                 print(f"Can't read the statement: {exc}")
                 return 2
             await drive_to_end(runner, make_answer(args.yes))
+            if runner.awaiting is None:
+                _print_result(runner.result, out_dir)
+                if args.speak:
+                    await save_speech(llm, runner.result, out_dir)
     if runner.awaiting is not None:
         return 1
-    _print_result(runner.result, out_dir)
     return 0 if (runner.result or {}).get("status") == "done" else 1
 
 
