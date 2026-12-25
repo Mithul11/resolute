@@ -78,7 +78,8 @@ def _check_args(task: PlannedTask, facts: GoalFacts) -> list[str]:
     return errors
 
 
-def validate_plan(tasks: list[PlannedTask], facts: GoalFacts, *, has_statement: bool) -> list[str]:
+def validate_plan(tasks: list[PlannedTask], facts: GoalFacts, *, has_statement: bool,
+                  has_item: bool = False) -> list[str]:
     """Every reason the plan can't run. An empty list means it is valid."""
     errors: list[str] = []
     if not MIN_TASKS <= len(tasks) <= MAX_TASKS:
@@ -103,8 +104,11 @@ def validate_plan(tasks: list[PlannedTask], facts: GoalFacts, *, has_statement: 
         errors.extend(_check_args(t, facts))
         if spec.needs_statement and not has_statement:
             errors.append(f"Task {t.id} uses {t.tool}, which needs a bank statement, but none was attached.")
-        if t.tool == "compare_futures" and facts.target is None:
+        if t.tool in ("compare_futures", "search_prices") and facts.target is None:
             errors.append(f"Task {t.id} needs the goal's price, but no clear price was found in the goal.")
+        if spec.needs_item and not has_item:
+            errors.append(f"Task {t.id} uses {t.tool}, which needs the item to buy, but the goal "
+                          "names no item.")
         if not cycle and t.id in by_id:
             tools_before = {by_id[a].tool for a in _ancestors(t.id, by_id)}
             for need in spec.needs:

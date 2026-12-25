@@ -13,7 +13,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from test_graph import CHOICES, CIRCULAR, GOAL, GOOD_PLAN, SUMMARY, UNKNOWN_TOOL, FakeSarvam
 
-import resolute.graph as graph_mod
+import resolute.execution as exec_mod
 import resolute.tools as tools_mod
 from resolute.db import Store
 from resolute.runner import Runner, resume_unfinished
@@ -68,7 +68,7 @@ def fake_tool(monkeypatch, behaviour):
         behaviour(name, calls[name])
         return real(name, *a, **kw)
 
-    monkeypatch.setattr(graph_mod, "run_tool", tool)
+    monkeypatch.setattr(exec_mod, "run_tool", tool)
     return calls
 
 
@@ -141,7 +141,7 @@ def test_unfinished_runs_resume_when_the_program_starts(sample_bytes, db_path, m
     async def second_process():
         async with fake.client() as llm:
             return await resume_unfinished(
-                llm, store, saver, ask_approval=lambda req: asked.append(req["goal"]) or True)
+                llm, store, saver, answer=lambda req: asked.append(req["goal"]) or {"approve": True})
 
     runners = run(second_process())
     assert {r.goal_id: r.result["status"] for r in runners} == {crashed_goal: "done", waiting_goal: "done"}
@@ -199,11 +199,13 @@ def test_a4_invalid_plan_is_rejected(sample_bytes, store, bad, monkeypatch):
 # ---------- retry limits ----------
 
 @pytest.mark.parametrize("status, retried", [(429, True), (503, True), (401, False), (402, False),
-                                             (403, False), (500, False)])
+                                             (403, False), (432, False), (433, False), (500, False)])
 def test_error_for_status(status, retried):
+    """No tool's HTTP error stops the run; only Sarvam's key errors do (FatalToolError)."""
     err = error_for_status(status, "Tavily")
     assert isinstance(err, TransientToolError) == retried
-    assert isinstance(err, FatalToolError) == (status in (401, 402, 403))
+    assert not isinstance(err, FatalToolError)
+    assert retried or "can't help" in str(err)
 
 
 def test_timeouts_are_retried_at_most_twice(sample_bytes, store, sleeps, monkeypatch):
@@ -234,9 +236,10 @@ def test_a_429_that_clears_is_verified(sample_bytes, store, sleeps, monkeypatch)
 
 @pytest.mark.parametrize("status", [401, 402, 403])
 def test_bad_key_or_no_credits_stops_without_retry(sample_bytes, store, sleeps, monkeypatch, status):
+    """Sarvam 401, 402, 403 inside a tool become FatalToolError and stop the run."""
     def fatal(name, n):
         if name == "analyze_spending":
-            raise error_for_status(status, "Test API")
+            raise FatalToolError(f"Sarvam rejected the request (HTTP {status}).")
 
     calls = fake_tool(monkeypatch, fatal)
     runner = full_run(FakeSarvam(GoalIntake=[GOAL], PlannerReply=[GOOD_PLAN]), store, sample_bytes,

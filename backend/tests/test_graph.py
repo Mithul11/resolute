@@ -15,7 +15,7 @@ from decimal import Decimal as D
 import httpx
 import pytest
 
-import resolute.graph as graph_mod
+import resolute.execution as exec_mod
 import resolute.tools as tools_mod
 from resolute.config import Settings
 from resolute.runner import Choices, Runner
@@ -94,7 +94,7 @@ def calls(monkeypatch):
         counts[name] = counts.get(name, 0) + 1
         return real(name, *a, **kw)
 
-    monkeypatch.setattr(graph_mod, "run_tool", counting)
+    monkeypatch.setattr(exec_mod, "run_tool", counting)
     return counts
 
 

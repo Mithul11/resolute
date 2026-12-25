@@ -1,15 +1,19 @@
 """Runs goals through the graph and keeps the goals table in step (G11).
 
 A goal's id is its LangGraph thread id, so a restarted program finds a run by
-looking in the goals table, then loads its checkpoint. Runs waiting for
-approval show their plan again; runs that were cut off continue from their
-last checkpoint (resume_unfinished).
+looking in the goals table, then loads its checkpoint. Runs waiting for the
+user (plan approval, a price, releasing a file) ask again; runs that were cut
+off continue from their last checkpoint (resume_unfinished).
+
+`answer(request)` gives the user's reply to a pause, or None to leave it waiting:
+{"approve": bool} for kind "plan" or "release", {"price": text} for kind "price".
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -23,7 +27,9 @@ from resolute.statement import read_statement
 from resolute.tools import Choices
 from resolute.verify import count_data_rows
 
-__all__ = ["MAX_STEPS", "Choices", "Runner", "resume_unfinished"]
+__all__ = ["MAX_STEPS", "Answer", "Choices", "Runner", "drive_to_end", "resume_unfinished"]
+
+Answer = Callable[[dict], "dict | None"]
 
 MAX_STEPS = 25  # CLAUDE.md rule 7
 LIMIT_STEP = 1_000_000  # events table step for the runner's own step-limit event
@@ -35,9 +41,10 @@ class Runner:
     def __init__(self, llm: LLM, *, store: Store | None = None,
                  checkpointer: BaseCheckpointSaver | None = None, goal_id: str | None = None,
                  max_steps: int = MAX_STEPS, on_event: Callable[[dict], None] | None = None,
-                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
+                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep, search: Any = None,
+                 now: Callable[[], datetime] | None = None) -> None:
         self.store = store or Store.in_memory()
-        self.graph = build_graph(llm, self.store, sleep).compile(
+        self.graph = build_graph(llm, self.store, sleep, search=search, now=now).compile(
             checkpointer=checkpointer or InMemorySaver())
         self.goal_id = goal_id
         self.max_steps = max_steps
@@ -50,7 +57,7 @@ class Runner:
         return {"configurable": {"thread_id": self.goal_id}}
 
     async def start(self, goal_text: str, statement: bytes | None, choices: Choices,
-                    session_id: str | None = None) -> list[dict]:
+                    session_id: str | None = None, *, break_search: bool = False) -> list[dict]:
         # Read and redact first, so a bad file fails before anything is saved.
         transactions = read_statement(statement) if statement else []
         rows = count_data_rows(statement) if statement else 0
@@ -60,13 +67,19 @@ class Runner:
             "transactions": [t.model_dump(mode="json") for t in transactions],
             "file_row_count": rows, "choices": choices.model_dump(mode="json"), "tasks": {},
             "outputs": {}, "retry_reasons": {}, "fatal": None, "current": None,
+            "break_search": break_search, "asking": None, "price_asks": 0, "releasing": None,
+            "release_request": None,
             "status": "running", "message": "", "steps": 0, "events": [],
         }
         return await self._drive(state)
 
     async def resume(self, *, approve: bool) -> list[dict]:
+        return await self.answer({"approve": approve})
+
+    async def answer(self, value: dict) -> list[dict]:
+        """The user's reply to the current pause."""
         self.store.set_goal(self.goal_id, status="running")
-        return await self._drive(Command(resume={"approve": approve}))
+        return await self._drive(Command(resume=value))
 
     async def continue_run(self) -> list[dict]:
         """Carry on from the last checkpoint after the program was stopped."""
@@ -122,20 +135,30 @@ class Runner:
         return events
 
 
+async def drive_to_end(runner: Runner, answer: Answer) -> None:
+    """Answer each pause until the run ends, or until `answer` returns None (left waiting)."""
+    while runner.awaiting is not None:
+        value = answer(runner.awaiting)
+        if value is None:
+            return
+        await runner.answer(value)
+
+
 async def resume_unfinished(llm: LLM, store: Store, checkpointer: BaseCheckpointSaver, *,
-                            ask_approval: Callable[[dict], bool],
-                            on_event: Callable[[dict], None] | None = None,
-                            sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> list[Runner]:
-    """Finish every run the last program left running or waiting for approval."""
+                            answer: Answer, on_event: Callable[[dict], None] | None = None,
+                            sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+                            search: Any = None) -> list[Runner]:
+    """Finish every run the last program left running or waiting for the user."""
     runners = []
     for goal_id in store.unfinished_goals():
         runner = Runner(llm, store=store, checkpointer=checkpointer, goal_id=goal_id,
-                        on_event=on_event, sleep=sleep)
+                        on_event=on_event, sleep=sleep, search=search)
         state = await runner.load()
         if state == "awaiting":
-            await runner.resume(approve=ask_approval(runner.awaiting))
+            await drive_to_end(runner, answer)
         elif state == "unfinished":
             await runner.continue_run()
+            await drive_to_end(runner, answer)
         elif state == "finished":
             store.set_goal(goal_id, status=runner.result.get("status", "error"))
         else:

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from sqlalchemy import (  # noqa: I001
     JSON, Boolean, Column, DateTime, ForeignKey, Integer, LargeBinary, MetaData, String, Table,
@@ -283,6 +283,12 @@ class Store:
     def decide_approval(self, goal_id: str, kind: str, decision: str) -> None:
         self._update(approvals, (approvals.c.goal_id == goal_id) & (approvals.c.kind == kind),
                      decision=decision, decided_at=_now())
+
+    def save_artifact(self, goal_id: str, key: str, filename: str, mime: str, content: bytes) -> None:
+        """Keep a file the user approved (G7). Saving it again keeps one copy."""
+        aid = str(uuid5(NAMESPACE_URL, f"resolute/{goal_id}/{key}/{filename}"))
+        self._insert_ignore(artifacts, dict(id=aid, task_id=f"{goal_id}:{key}", filename=filename,
+                                            mime=mime, content=content), ["id"])
 
     def add_events(self, goal_id: str, step: int, new: list[dict]) -> list[dict]:
         """Save events before they are shown. Saving the same step again adds nothing."""

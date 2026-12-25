@@ -7,17 +7,27 @@ caught here instead of being repeated:
 - compare_futures: simulate month by month. Savings reach the goal in month N
   and not in month N-1; the EMI balance ends at 0 within 1 paisa; the interest
   added each month sums to extra_interest.
+- search_prices: every kept offer's name and price text are in its page excerpt,
+  the price read back from that text is the price shown, the link is https, and
+  the price is 50% to 120% of the user's price with the right budget label.
+- create_reminders: read the file back with the icalendar library: one event per
+  month of the plan, on consecutive 1sts of the month, each stating the amount.
 """
 
 from __future__ import annotations
 
 import csv
 import io
-from decimal import Decimal
+import re
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 
+from icalendar import Calendar
 from pydantic import BaseModel
 
+from resolute.amounts import normalise, parse_money
 from resolute.finance import Futures, FuturesInput, SpendingSummary
+from resolute.narrate import format_inr
 from resolute.statement import Transaction
 
 PAISA = Decimal("0.01")
@@ -138,4 +148,95 @@ def check_compare_futures(inp: FuturesInput, out: Futures) -> list[CheckResult]:
         _check("emi_total_paid", abs(e.total_paid - e.emi * inp.tenure_months) <= PAISA,
                f"total paid {e.total_paid}"),
         _check("emi_fits", e.fits_in_surplus == fits, f"fits {fits}; got {e.fits_in_surplus}"),
+    ]
+
+
+# ---------- search_prices ----------
+
+MIN_OFFERS = 2
+BAND = (Decimal("0.5"), Decimal("1.2"))
+QUERY = re.compile(r"^[a-z][a-z \-]{0,39} under (\d+) price in India$")
+RUPEE_AMOUNT = re.compile(r"(?:₹|\brs\b|\binr\b)\.?\s*\d")
+
+
+def _name_then_price(excerpt: str, name: str, price: str) -> bool:
+    """Some place in the excerpt where the price comes after the name with no amount between."""
+    for n in (i for i in range(len(excerpt)) if excerpt.startswith(name, i)):
+        p = excerpt.find(price, n + len(name))
+        if p >= 0 and not RUPEE_AMOUNT.search(excerpt[n + len(name):p]):
+            return True
+    return False
+
+
+def _read_price(text: str) -> Decimal | None:
+    values = {m.value for m in parse_money(text)}
+    return values.pop() if len(values) == 1 else None
+
+
+def check_search_prices(output: dict) -> list[CheckResult]:
+    offers = output.get("offers") or []
+    try:
+        target = Decimal(output["target"])
+        prices = [Decimal(o["price"]) for o in offers]
+    except (KeyError, InvalidOperation, TypeError):
+        return [_check("prices_readable", False, "the target or a price is not a number")]
+    query = QUERY.match(output.get("query", ""))
+    low, high = BAND[0] * target, BAND[1] * target
+    names_ok = [normalise(o["name_text"]) in o["excerpt"] for o in offers]
+    pairs_ok = [_name_then_price(o["excerpt"], normalise(o["name_text"]), normalise(o["price_text"]))
+                for o in offers]
+    prices_ok = [normalise(o["price_text"]) in o["excerpt"] and _read_price(o["price_text"]) == p
+                 for o, p in zip(offers, prices, strict=True)]
+    labels = ["within budget" if p <= target else "over budget" for p in prices]
+    return [
+        _check("offers_found", len(offers) >= MIN_OFFERS, f"{len(offers)} offers kept; need {MIN_OFFERS}"),
+        _check("query_from_code", bool(query) and Decimal(query.group(1)) == int(target),
+               f"query {output.get('query')!r}"),
+        _check("https_links", all(o["url"].startswith("https://") for o in offers), "every link is https"),
+        _check("names_on_page", all(names_ok), f"names found in their page text: {names_ok}"),
+        _check("prices_on_page", all(prices_ok), f"prices read back from their page text: {prices_ok}"),
+        _check("price_follows_name", all(pairs_ok), f"each price follows its name: {pairs_ok}"),
+        _check("price_band", all(low <= p <= high for p in prices),
+               f"prices {[str(p) for p in prices]} within {low} to {high}"),
+        _check("budget_labels", [o["budget"] for o in offers] == labels, f"expected {labels}"),
+    ]
+
+
+# ---------- create_reminders ----------
+
+def _months_after(start: date, count: int) -> list[date]:
+    days, year, month = [], start.year, start.month
+    for _ in range(count):
+        days.append(date(year, month, 1))
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return days
+
+
+def check_create_reminders(output: dict, futures: dict) -> list[CheckResult]:
+    plan = output["plan"]
+    cut = futures["cut_spending"]
+    chosen = cut if Decimal(cut["total_cut"]) > 0 else futures["change_nothing"]
+    kind = "cut_spending" if Decimal(cut["total_cut"]) > 0 else "change_nothing"
+    plan_ok = (plan["kind"] == kind and Decimal(plan["monthly"]) == Decimal(chosen["monthly"])
+               and plan["months"] == chosen["months"])
+    results = [_check("plan_matches_futures", plan_ok,
+                      f"{kind}: {chosen['monthly']} a month for {chosen['months']} months; "
+                      f"file plan {plan['kind']}: {plan['monthly']} for {plan['months']}")]
+    try:
+        events = Calendar.from_ical(output["ics"]).walk("VEVENT")
+    except (ValueError, IndexError, KeyError) as exc:
+        return [*results, _check("calendar_parses", False, f"not a calendar file: {exc}")]
+    results.append(_check("calendar_parses", True, f"{len(events)} events read back"))
+    starts = [e.decoded("DTSTART") for e in events]
+    want = _months_after(date.fromisoformat(plan["first"]), chosen["months"] or 0)
+    amount = format_inr(Decimal(chosen["monthly"]))
+    return [
+        *results,
+        _check("event_count", len(events) == chosen["months"],
+               f"{len(events)} events; the plan has {chosen['months']} months"),
+        _check("monthly_dates",
+               all(isinstance(d, date) and not isinstance(d, datetime) for d in starts)
+               and sorted(starts) == want, f"first {want[:1]}, last {want[-1:]}"),
+        _check("amounts_in_reminders", all(amount in str(e.get("SUMMARY")) for e in events),
+               f"every reminder says {amount}"),
     ]

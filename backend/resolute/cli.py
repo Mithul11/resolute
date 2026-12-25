@@ -5,6 +5,10 @@
 
 Prints every event, asks you to approve the plan, then prints the verified result.
 On start it first resumes any run the last program left unfinished.
+
+--yes approves only the new goal's plan. Resumed runs, typing a price and
+releasing a file are always asked. --break-search sends the price search to an
+unreachable address, so you can watch recovery (SRS section 8, A5).
 """
 
 from __future__ import annotations
@@ -18,8 +22,9 @@ from pathlib import Path
 from resolute.config import load_settings
 from resolute.db import DatabaseError
 from resolute.persistence import open_persistence, run_async
-from resolute.runner import Choices, Runner, resume_unfinished
+from resolute.runner import Answer, Choices, Runner, drive_to_end, resume_unfinished
 from resolute.sarvam import SarvamClient, SarvamError
+from resolute.search import TavilyClient
 from resolute.statement import StatementError
 
 
@@ -41,7 +46,10 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, Choices]:
     p.add_argument("--cut", action="append", type=_cut, default=[],
                    help='monthly cut for a flexible category, such as "Food delivery=2500"')
     p.add_argument("--unused", default="", help="subscriptions you don't use, such as CINEBOX,GYMPASS")
-    p.add_argument("--yes", action="store_true", help="approve the plan without asking")
+    p.add_argument("--yes", action="store_true", help="approve the new goal's plan without asking")
+    p.add_argument("--break-search", action="store_true",
+                   help="test: send the price search to an unreachable address")
+    p.add_argument("--out", default="output", help="folder for files you approve (default: output)")
     args = p.parse_args(argv)
     unused = [u.strip().upper() for u in args.unused.split(",") if u.strip()]
     return args, Choices(cuts=dict(args.cut), unused=unused)
@@ -64,18 +72,55 @@ def _show_approval(req: dict) -> None:
         print(f"  {v['name']}: {v['shown']}  ({v['source']})")
 
 
-def _ask(req: dict, auto_yes: bool) -> bool:
-    _show_approval(req)
-    return auto_yes or input("\nApprove this plan? [y/N] ").strip().lower() in ("y", "yes")
+def _yes(question: str) -> bool:
+    return input(question).strip().lower() in ("y", "yes")
 
 
-def _print_result(result: dict | None) -> None:
+def make_answer(auto_yes_plan: bool) -> Answer:
+    """Replies to pauses. auto_yes_plan approves a plan only; nothing else is ever automatic."""
+    def answer(req: dict) -> dict | None:
+        kind = req.get("kind", "plan")
+        try:
+            if kind == "price":
+                print(f"\nThe price search failed: {req['reason']}")
+                if req.get("again"):
+                    print("I couldn't read one price in your last answer.")
+                return {"price": input(f"{req['question']}\nPrice (or Enter to continue without): ")}
+            if kind == "release":
+                print(f"\nReady to release {req['filename']}: {req['events']} reminders "
+                      f"({req['plan']}), {req['monthly']} each, {req['first']} to {req['last']}.")
+                return {"approve": _yes("Release this calendar file? [y/N] ")}
+            _show_approval(req)
+            return {"approve": auto_yes_plan or _yes("\nApprove this plan? [y/N] ")}
+        except EOFError:  # no one to ask: leave the run waiting
+            print("\nNo answer, so the run is left waiting. Run the command again to answer.")
+            return None
+    return answer
+
+
+def write_released(result: dict | None, out_dir: Path) -> list[Path]:
+    """Write files the user approved for release, and only those."""
+    written = []
+    for tid, t in ((result or {}).get("tasks") or {}).items():
+        if t.get("release") != "approved":
+            continue
+        output = result["outputs"][f"{tid}:{t['attempt']}"]
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path = out_dir / Path(output["filename"]).name
+        path.write_bytes(output["ics"].encode("utf-8"))
+        written.append(path)
+    return written
+
+
+def _print_result(result: dict | None, out_dir: Path) -> None:
     result = result or {}
     print(f"\nStatus: {result.get('status')}\n\n{result.get('message', '')}")
     for tid, t in (result.get("tasks") or {}).items():
         checks = ", ".join(f"{e['name']} {'passed' if e['passed'] else 'FAILED'}" for e in t["evidence"])
         print(f"\n{tid} {t['tool']}: {t['status']} (attempt {t['attempt']})"
               + (f"\n  checks: {checks}" if checks else ""))
+    for path in write_released(result, out_dir):
+        print(f"\nSaved {path}")
 
 
 async def main(argv: list[str]) -> int:
@@ -83,6 +128,8 @@ async def main(argv: list[str]) -> int:
     statement = Path(args.statement).read_bytes() if args.statement else None
     settings = load_settings()
     show = lambda e: print(render(e), flush=True)  # noqa: E731
+    out_dir = Path(args.out)
+    search = TavilyClient(settings)
     async with open_persistence(settings.database_url) as (store, saver, saved):
         if not saved:
             print("No DATABASE_URL in .env: this run is kept in memory and can't be resumed.")
@@ -90,20 +137,21 @@ async def main(argv: list[str]) -> int:
             unfinished = store.unfinished_goals() if saved else []
             if unfinished:
                 print(f"Resuming {len(unfinished)} unfinished run(s) from last time.")
-            for resumed in await resume_unfinished(llm, store, saver, on_event=show,
-                                                   ask_approval=lambda req: _ask(req, args.yes)):
-                _print_result(resumed.result)
+            for resumed in await resume_unfinished(llm, store, saver, on_event=show, search=search,
+                                                   answer=make_answer(False)):  # never --yes
+                _print_result(resumed.result, out_dir)
             if args.goal is None:
                 return 0
-            runner = Runner(llm, store=store, checkpointer=saver, on_event=show)
+            runner = Runner(llm, store=store, checkpointer=saver, on_event=show, search=search)
             try:
-                await runner.start(args.goal, statement, choices)
+                await runner.start(args.goal, statement, choices, break_search=args.break_search)
             except StatementError as exc:
                 print(f"Can't read the statement: {exc}")
                 return 2
-            if runner.awaiting is not None:
-                await runner.resume(approve=_ask(runner.awaiting, args.yes))
-    _print_result(runner.result)
+            await drive_to_end(runner, make_answer(args.yes))
+    if runner.awaiting is not None:
+        return 1
+    _print_result(runner.result, out_dir)
     return 0 if (runner.result or {}).get("status") == "done" else 1
 
 

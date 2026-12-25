@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 LANGUAGE = re.compile(r"^[a-z]{2}-IN$")
+ITEM = re.compile(r"^[a-z][a-z0-9 \-]{0,39}$")
 
 
 def _real_text(value: str) -> str:
@@ -32,6 +33,23 @@ class GoalIntake(BaseModel):
     saved_text: str | None = Field(
         default=None,
         description="The user's words that state money already saved, copied exactly, or null")
+    item: str | None = Field(
+        default=None,
+        description='The thing to buy as a short English name such as "laptop", or null')
+
+    @field_validator("item")
+    @classmethod
+    def _item(cls, v: str | None) -> str | None:
+        """Code builds the search query from this, so only a short plain name is allowed."""
+        if v is None:
+            return None
+        text = " ".join(v.split()).lower()
+        if not text:
+            return None
+        if not ITEM.match(text) or any(ch.isdigit() for ch in text):
+            raise ValueError("item must be a short English name such as laptop, with no numbers")
+        _real_text(text)
+        return text
 
     @field_validator("title")
     @classmethod
@@ -68,3 +86,16 @@ class PlannerReply(BaseModel):
 
 class SummaryReply(BaseModel):
     text: str = Field(description="The summary, with {placeholders} instead of any number")
+
+
+class PricePointer(BaseModel):
+    snippet: str = Field(description="Id of the page piece, such as r0s1")
+    name_text: str = Field(description="The product name copied exactly from the piece")
+    price_text: str = Field(description="The price copied exactly from the piece")
+    is_the_item: bool = Field(description="True only for the item itself, not an accessory")
+
+
+class PricePointers(BaseModel):
+    """The LLM only points to text on pages; search.read_offer decides what is kept."""
+
+    offers: list[PricePointer] = Field(description="At most 8 offers, or none")
