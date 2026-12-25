@@ -23,8 +23,9 @@ PHONE = re.compile(r"(?<![\d+])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 # Any of these words anywhere in a description marks it as a transfer between people.
 TRANSFER_WORDS = frozenset({
     "UPI", "IMPS", "NEFT", "RTGS", "TRANSFER", "TRF", "FT", "MMT", "DEP", "DEPOSIT",
+    "CHQ", "CHEQUE", "CLG",
 })
-DIRECTION_WORDS = frozenset({"TO", "FROM", "BY"})
+DIRECTION_WORDS = frozenset({"TO", "FROM", "BY", "PAID"})
 BANKING_WORDS = frozenset({
     *TRANSFER_WORDS, *DIRECTION_WORDS, "P2A", "P2M", "REF", "CR", "DR", "A/C", "ACCT",
     "PAYMENT", "PAY", "ORDER", "RIDE", "SUPPORT", "REFUND", "FOOD", "SALARY", "NO", "CASH",

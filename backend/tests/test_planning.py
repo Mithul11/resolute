@@ -8,7 +8,7 @@ from resolute.agent_models import PlannedTask
 from resolute.amounts import extract_facts
 from resolute.planning import topo_order, validate_plan
 
-FACTS = extract_facts("I want a ₹60,000 laptop")
+FACTS = extract_facts("I want a ₹60,000 laptop", price_text="₹60,000")
 
 
 def task(id, tool, deps=(), args="{}"):

@@ -91,6 +91,9 @@ def test_names_in_transfers_removed(text, names):
         ("TO RAHUL SHARMA UPI", ["RAHUL", "SHARMA"]),
         ("SALARY FROM RAHUL SHARMA", ["RAHUL", "SHARMA"]),
         ("CASH DEP PRIYA", ["PRIYA"]),
+        ("CHQ PAID RAHUL SHARMA", ["RAHUL", "SHARMA"]),
+        ("CHEQUE 004512 PAID RAHUL SHARMA", ["RAHUL", "SHARMA"]),
+        ("PAID RAHUL SHARMA", ["RAHUL", "SHARMA"]),
     ],
 )
 def test_names_removed_wherever_the_transfer_word_is(text, names):
@@ -109,6 +112,14 @@ def test_names_removed_wherever_the_transfer_word_is(text, names):
 )
 def test_upi_merchant_survives_redaction(text, kept):
     assert redact(text) == kept
+
+
+def test_cheque_keeps_its_banking_words():
+    assert redact("CHQ PAID RAHUL SHARMA") == "CHQ PAID [NAME]"
+
+
+def test_paid_bill_is_kept():
+    assert redact("ELECTRICITY BILL PAID") == "ELECTRICITY BILL PAID"
 
 
 def test_sample_family_transfer_keeps_its_category_word():

@@ -2,10 +2,11 @@
 
 The LLM may only point: price_text and saved_text are copies of the user's
 words. Code checks that the text really is in the goal and reads the number
-itself. Without a pointer, code reads only amounts marked as money (₹, Rs,
-rupees, a unit such as k, lakh or हज़ार, or a comma), and skips income and
-monthly amounts. A bare number such as 4060 is never a price on its own.
-Anything unclear sets `problem`, a question for the user. Nothing is guessed.
+itself. With no price pointer the price is always asked for, and a pointer at
+income or a monthly amount is refused. Without a saved pointer, code reads only
+amounts marked as money (₹, Rs, rupees, a unit such as k, lakh or हज़ार, or a
+comma) next to words such as "saved". Anything unclear sets `problem`, a
+question for the user. Nothing is guessed.
 """
 
 from __future__ import annotations
@@ -47,9 +48,13 @@ MONTHLY_AFTER = re.compile(
     r"\s*(?:(?:a|per|each|every|/|har|prati|प्रति|हर)\s*)?"
     r"(?:month|mo\b|mahin|mahine|महीन|महिन|माह|মাস|மாத|నెల|ತಿಂಗಳ|മാസ|મહિન|ਮਹੀਨ|ମାସ)"
     r"|\s*(?:monthly|p\.?m\.?\b)")
-INCOME_BEFORE = re.compile(
-    r"(?:earn|earns|earning|salary|income|stipend|make|making|kamata|kamati|kamaata)"
-    r"(?:\s+(?:is|of))?\s*$")
+# Salary and income words in English, romanised Hindi and the 10 Bulbul languages.
+INCOME_WORDS = (
+    r"\bearn|\bsalary|\bincome|\bstipend|\bkama[a-z]*|\btankh?wah|\bpagaa?r|\bvetan|"
+    "सैलरी|वेतन|तनख\u093c?्?वाह|कमा|आमदनी|पगार|বেতন|মাইনে|சம்பள|ஊதிய|జీత|ಸಂಬಳ|ശമ്പള|"
+    "પગાર|આવક|ਤਨਖ\u0a3c?ਾਹ|ਕਮਾ|ଦରମା|ବେତନ")
+INCOME_BEFORE = re.compile(rf"(?:{INCOME_WORDS})")
+INCOME_AFTER = re.compile(rf"\s*(?:{INCOME_WORDS})")
 SAVED_BEFORE = re.compile(
     r"(?:\bsaved|\balready(?:\s+have)?|\bsavings(?:\s+of)?|\bhave(?:\s+saved)?|\bgot)\s*(?:of\s*)?$")
 SAVED_AFTER = re.compile(r"\s*(?:saved|already saved|in savings)\b")
@@ -118,7 +123,7 @@ def parse_money(text: str, *, allow_bare: bool = False) -> list[Money]:
             value=_whole(value), start=m.start(), end=m.end(),
             saved=bool(SAVED_BEFORE.search(before) or SAVED_AFTER.match(after)),
             monthly=bool(MONTHLY_AFTER.match(after)),
-            income=bool(INCOME_BEFORE.search(before)),
+            income=bool(INCOME_BEFORE.search(before[-15:]) or INCOME_AFTER.match(after)),
             in_range=any(s < m.end() and m.start() < e for s, e in ranges),
         ))
     return found
@@ -139,27 +144,27 @@ def read_pointer(goal: str, pointer: str, *, ask: str, ask_one: str) -> tuple[De
         return None, ask if not values else ask_one
     if any(m.monthly for m in amounts) or MONTHLY_AFTER.match(goal, end):
         return None, f"That looks like a monthly amount, not a total. {ask}"
+    if _is_income(goal, at, end):
+        return None, f"That looks like your income, not a price. {ask}"
     return values.pop(), None
 
 
-def _from_text(money: list[Money]) -> tuple[Decimal | None, str | None]:
-    candidates = [m for m in money if not (m.saved or m.monthly or m.income)]
-    if any(m.in_range for m in candidates):
-        return None, ASK_ONE_PRICE
-    values = sorted({m.value for m in candidates})
-    if len(values) == 1:
-        return values[0], None
-    return None, ASK_PRICE if not values else ASK_ONE_PRICE
+def _is_income(goal: str, start: int, end: int) -> bool:
+    """Income words in the gap since the previous amount (at most 30 characters),
+    or straight after this amount ("32 हज़ार कमाता", "32k salary")."""
+    previous_end = max((m.end for m in parse_money(goal, allow_bare=True) if m.end <= start), default=0)
+    gap = goal[max(previous_end, start - 30):start]
+    return bool(INCOME_BEFORE.search(gap) or INCOME_AFTER.match(goal, end))
 
 
 def extract_facts(text: str, *, price_text: str | None = None,
                   saved_text: str | None = None) -> GoalFacts:
     goal = normalise(text)
     money = parse_money(goal)
-    if price_text is not None:
-        target, problem = read_pointer(goal, price_text, ask=ASK_PRICE, ask_one=ASK_ONE_PRICE)
+    if price_text is None:
+        target, problem = None, ASK_PRICE
     else:
-        target, problem = _from_text(money)
+        target, problem = read_pointer(goal, price_text, ask=ASK_PRICE, ask_one=ASK_ONE_PRICE)
 
     if saved_text is not None:
         saved, saved_problem = read_pointer(goal, saved_text, ask=ASK_SAVED, ask_one=ASK_SAVED)
