@@ -21,12 +21,14 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from resolute import prompts
-from resolute.agent_models import GoalIntake, SummaryReply
+from resolute.agent_models import GoalIntake
 from resolute.amounts import GoalFacts, extract_facts
 from resolute.db import Store
 from resolute.execution import DONE, ev, next_ready, results_text, task_nodes
-from resolute.narrate import fill, format_inr, summary_values, template
+from resolute.narrate import format_inr, summary_values
 from resolute.planner import FAILED, FIXED, UNSUPPORTED, propose_plan
+from resolute.summary import TEMPLATE as SUMMARY_TEMPLATE
+from resolute.summary import write_summary
 from resolute.planning import topo_order
 from resolute.sarvam import SarvamError
 from resolute.search import build_query
@@ -184,16 +186,12 @@ def build_graph(llm: LLM, store: Store, sleep: Callable[[float], Awaitable[None]
                     f"{format_inr(Decimal(a['monthly_surplus']))}.")
         fut = by_tool["compare_futures"]
         values = summary_values(by_tool["analyze_spending"]["summary"], fut["futures"], fut["input"])
-        try:
-            reply = await llm.chat_json(prompts.summary_messages(values, s["goal"]["language"]),
-                                        SummaryReply, max_tokens=2000)
-            text, problem = fill(reply.text, values)
-        except SarvamError as exc:
-            text, problem = None, f"the summary call failed: {exc}"
-        if text is None:
-            events.append(ev("recovery_chosen", choice="use the fixed template", reason=problem))
-            text = template(values)
-        return text + "\n\n" + " ".join(fut["futures"]["notes"])
+        result = await write_summary(llm, values, s["goal"]["language"])
+        events.extend(ev("summary_rejected", **r) for r in result.rejected)  # text holds no numbers
+        if result.outcome == SUMMARY_TEMPLATE:
+            events.append(ev("recovery_chosen", choice="use the fixed template",
+                             reason=result.rejected[-1]["reason"]))
+        return result.text + "\n\n" + " ".join(fut["futures"]["notes"])
 
     def route_next(s: State) -> str:
         return "execute" if s["status"] == "running" and next_ready(s) else "finish"

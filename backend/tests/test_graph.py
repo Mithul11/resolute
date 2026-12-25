@@ -275,13 +275,28 @@ def test_unknown_unused_subscription_fails_the_task(sample_bytes):
 
 @pytest.mark.parametrize("text", ["It takes 9 months.", "It takes {months_to_mars}.", "Takes ९ months."])
 def test_bad_summary_falls_back_to_the_template(sample_bytes, text):
-    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[{"text": text}])
+    """Rejected twice (the reason is sent back once), so code's template is used."""
+    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[GOOD_PLAN],
+                      SummaryReply=[{"text": text}, {"text": text}])
     runner, events, _ = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
     msg = runner.result["message"]
     assert runner.result["status"] == "done"
     assert "9 months" not in msg and "९" not in msg and "months_to_mars" not in msg
     assert "10 months" in msg  # the template, filled by code
     assert "recovery_chosen" in types(events)
+    assert types(events).count("summary_rejected") == 2
+    assert fake.names().count("SummaryReply") == 2
+
+
+def test_a_rejected_summary_is_fixed_on_retry(sample_bytes):
+    bad = {"text": "Your biggest costs are {top_expenses} and {subscriptions_found}."}
+    fake = FakeSarvam(GoalIntake=[GOAL], PlannerReply=[GOOD_PLAN], SummaryReply=[bad, SUMMARY])
+    runner, events, _ = run_goal(fake, "I want a ₹60,000 laptop", sample_bytes)
+    rejected = [e for e in events if e["type"] == "summary_rejected"]
+    assert [(e["data"]["attempt"], e["data"]["text"], e["data"]["reason"]) for e in rejected] == [
+        (1, bad["text"], "the summary put other names in the list of top expenses")]
+    assert not any(e["type"] == "recovery_chosen" for e in events)
+    assert runner.result["message"].startswith("If you change nothing, the laptop takes 10 months")
 
 
 # ---------- G5 and unclear amounts ----------

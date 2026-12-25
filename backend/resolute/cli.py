@@ -1,4 +1,4 @@
-"""Run one goal from the command line (build plan step 3).
+"""Run one goal from the command line.
 
     uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv \
         --cut "Food delivery=2500" --unused CINEBOX,GYMPASS

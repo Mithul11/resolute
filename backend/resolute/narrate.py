@@ -1,7 +1,7 @@
 """The summary: the LLM writes words with {placeholders}; code fills in every number.
 
 Any digit the LLM typed, or any placeholder we don't know, rejects its text and
-the fixed template is used instead (SRS section 6, CLAUDE.md rule 1).
+the fixed template is used instead (SRS section 6, project rule 1).
 Code ranks the expenses: {top_expenses} holds the top three in order. A sentence
 that ranks anything must use it and no other names, so the LLM can't re-rank.
 """
@@ -14,6 +14,10 @@ from decimal import ROUND_HALF_UP, Decimal
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 RANKING = re.compile(r"\b(?:largest|biggest|highest|greatest|top|main|most|major|followed by|"
                      r"second|third)\b", re.IGNORECASE)
+# Phrases that use a ranking word without ranking anything. Removed before RANKING is
+# searched, so "at most {cut_spending_time}" passes but "at most, Rent is the largest" doesn't.
+HARMLESS = re.compile(r"\bat (?:the )?most\b|\btop(?:s|ped|ping)? up\b|"
+                      r"\b(?:second|third) (?:option|future|way|choice|path|plan)s?\b", re.IGNORECASE)
 SENTENCE = re.compile(r"[^.!?;]+[.!?;]?")
 NAMES = ("subscriptions_found",)  # placeholders holding names that must never be ranked
 TOP_N = 3
@@ -69,7 +73,7 @@ def fill(text: str, values: dict[str, str]) -> tuple[str | None, str | None]:
         used = PLACEHOLDER.findall(sentence)
         if "top_expenses" in used and any(n in used for n in NAMES):
             return None, "the summary put other names in the list of top expenses"
-        if RANKING.search(PLACEHOLDER.sub("", sentence)):
+        if RANKING.search(HARMLESS.sub("", PLACEHOLDER.sub("", sentence))):
             used = PLACEHOLDER.findall(sentence)
             if "top_expenses" not in used or any(n in used for n in NAMES):
                 return None, ("the summary ranked something itself; only {top_expenses}, "

@@ -1,6 +1,6 @@
 """Async client for the Sarvam 105B chat API.
 
-Recovery rules (SRS section 8, CLAUDE.md):
+Recovery rules (SRS section 8):
 - Timeout, 429, 503: wait 2 s, then 4 s; at most 2 retries.
 - 401, 403, 402: stop at once with a clear message; no retry.
 - finish_reason "length": raise max_tokens once, then fail clearly.

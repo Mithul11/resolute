@@ -150,3 +150,40 @@ def test_waiting_lines_never_shame(avoidable):
     text = "\n".join(waiting_lines(_waiting(avoidable))).lower()
     for word in ("waste", "should", "lose", "lost", "fail", "bad", "mistake", "only", "!"):
         assert word not in text
+
+
+# ---------- harmless phrases are not rankings ----------
+
+FUTURES_VALUES = values() | {"cut_spending_time": "7 months", "change_nothing_time": "10 months",
+                             "emi_tenure": "12 months"}
+
+
+@pytest.mark.parametrize("text", [
+    "With your cuts you reach the goal in at most {cut_spending_time}.",
+    "The EMI runs for at the most {emi_tenure}.",
+    "The second option, cutting spending, takes {cut_spending_time}.",
+    "The third way is to buy now on EMI over {emi_tenure}.",
+    "You could top up your savings to finish sooner than {change_nothing_time}.",
+])
+def test_harmless_phrases_are_not_rankings(text):
+    filled, problem = fill(text, FUTURES_VALUES)
+    assert problem is None, problem
+    assert "{" not in filled
+
+
+@pytest.mark.parametrize("text", [
+    "Most of your money goes to Rent.",
+    "Your biggest costs are {subscriptions_found}.",
+    "At most, Rent is your largest expense.",           # a harmless phrase can't hide a ranking
+    "The second biggest expense is {subscriptions_found}.",
+    "Your top spending is on food delivery.",
+    "Rent is followed by {subscriptions_found}.",
+])
+def test_rankings_are_still_rejected(text):
+    filled, problem = fill(text, FUTURES_VALUES)
+    assert filled is None and "ranked" in problem
+
+
+def test_typed_digits_stay_rejected_even_in_a_harmless_phrase():
+    filled, problem = fill("You reach it in at most 12 months.", FUTURES_VALUES)
+    assert filled is None and "number" in problem

@@ -36,7 +36,41 @@ Every number below was produced by our code from [`samples/statement.csv`](sampl
 | In 3 months | October 2027 | ₹9,000 |
 | In 6 months | January 2028 | ₹18,000 |
 
-The same run also searched the web for current laptop prices from ₹30,000 to ₹72,000 (half the budget to 20% over it). Each price is labelled within or over budget and linked to the page it came from. It then made a calendar file of 7 monthly ₹9,000 saving reminders, which is saved only after you say yes.
+The same run also searched the web for current laptop prices from ₹30,000 to ₹72,000 (half the budget to 20% over it). Each price is labelled within or over budget and linked to the page it came from. Many prices come from articles, such as "best laptops under ₹60,000" lists, rather than shop pages. Code labels each of those "price listed in an article, confirm with the shop" and never calls them live prices. In this run all 8 prices shown came from articles. It then made a calendar file of 7 monthly ₹9,000 saving reminders, which is saved only after you say yes.
+
+## Break a tool
+
+Add `--break-search` and the price search is sent to an address that can't be reached, so you can watch the run recover:
+
+```
+uv run python -m resolute.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS --break-search
+```
+
+Real output from that run on 25 Dec 2026, shortened (every line is copied as printed):
+
+```
+[task_started] {"task": "t2", "tool": "search_prices", "attempt": 1}
+[task_retry] {"task": "t2", "attempt": 1, "retry": 1, "wait_seconds": 2.0, "reason": "Couldn't reach the price search (ConnectError)."}
+[task_retry] {"task": "t2", "attempt": 1, "retry": 2, "wait_seconds": 4.0, "reason": "Couldn't reach the price search (ConnectError)."}
+[task_failed] {"task": "t2", "error": "Couldn't reach the price search (ConnectError). Still failing after 2 retries."}
+[recovery_chosen] {"task": "t2", "choice": "ask you for a price", "reason": "Couldn't reach the price search (ConnectError). Still failing after 2 retries."}
+
+The price search failed: Couldn't reach the price search (ConnectError). Still failing after 2 retries.
+The live price search failed. Type a price you found, or press Enter to continue without live prices.
+Price (or Enter to continue without): [continued_without_prices] {"task": "t2", "label": "no live prices: you chose to continue without them", "note": "you pressed Enter"}
+...
+Status: done
+...
+TEST: price search broken on purpose.
+Prices: no live prices: you chose to continue without them (you pressed Enter). The search failed: Couldn't reach the price search (ConnectError). Still failing after 2 retries.
+
+t1 analyze_spending: verified (attempt 1)
+t2 search_prices: no_live_prices (attempt 1)
+t3 compare_futures: verified (attempt 1)
+t4 create_reminders: verified (attempt 1)
+```
+
+The search is retried twice (after 2 s, then 4 s), then you are asked for a price. The run never pretends: the result says plainly that there are no live prices, and the other tasks are still verified.
 
 ## How we use Sarvam
 
@@ -57,7 +91,7 @@ The same run also searched the web for current laptop prices from ₹30,000 to �
 
 - **Code does all the maths.** Spending totals, the three futures, the EMI and the cost of waiting are calculated in Python with exact decimals. The model never calculates.
 - **Code decides when a task is done.** Each task is "verified" only when its check passes. The checks use a different method from the calculation: for example, they simulate the savings and the EMI month by month, and read the calendar file back. A model saying "done" counts for nothing.
-- **The model can't put a number on screen.** The summary is written with placeholders such as `{monthly_surplus}` that code fills in. A reply containing any digit, or one that re-ranks your expenses, is rejected and a fixed template is used instead.
+- **The model can't put a number on screen.** The summary is written with placeholders such as `{monthly_surplus}` that code fills in. A reply containing any digit, or one that re-ranks your expenses, is rejected. Code sends the exact reason back once; if the second reply is also rejected, a fixed template is used instead. In 10 live tries of the sample summary, 7 passed first time, 3 passed on the retry and none needed the template.
 - **The model points, code reads.** For prices, the model only says where a name and price appear in a web page. Code reads the price itself, checks that the name and price are really on that page, and drops anything it can't confirm.
 - **Plans are checked.** A plan with unknown tools, a loop or the wrong number of tasks is sent back once. If it fails again, code uses a fixed safe plan. Each task is retried at most twice, and a run is capped at 25 steps.
 - **Nothing happens without your yes.** You approve the plan before anything runs, and the calendar file is saved only if you approve it. Resolute never sends email, pays or buys.
@@ -133,8 +167,7 @@ resolute/                      the project (git repository)
 ├── .vscode/settings.json      hides cache folders in VS Code's file list
 ├── README.md                  this file
 ├── docs/
-│   ├── SRS.md                 what the app must do, and how each part is checked
-│   └── BUILD_PLAN.md          the build steps, in order
+│   └── SRS.md                 what the app must do, and how each part is checked
 ├── samples/
 │   ├── statement.csv          a sample bank statement to try the app with
 │   └── expected.json          the numbers the app must get for that statement
@@ -164,7 +197,8 @@ resolute/                      the project (git repository)
     │   ├── search.py          price search with Tavily; code decides which prices are kept
     │   ├── reminders.py       writes the savings-plan calendar file (.ics)
     │   ├── verify.py          the checks that decide whether a task is "verified"
-    │   └── narrate.py         the summary text: the model words it, code fills every number
+    │   ├── narrate.py         the summary text: the model words it, code fills every number
+    │   └── summary.py         gets the summary: asks the model, retries once, or uses the template
     ├── scripts/               small programs you run by hand (see below)
     ├── tests/                 automated tests; fakes live only here
     │   ├── conftest.py        shared test setup; stops tests using your real database
@@ -202,9 +236,9 @@ From typing the command to seeing the result:
     `execution.py`, `verify.py`.
 11. **If something fails**: a failed check is rerun once; a failed price search asks
     you for a price; the calendar file waits for your yes → `execution.py`.
-12. **The result is written**: the model words the summary, code fills every number;
-    prices and reminders are written by code → `graph.py` (finish), `narrate.py`,
-    `execution.py`.
+12. **The result is written**: the model words the summary (one retry with code's
+    reason, then a fixed template), code fills every number; prices and reminders are
+    written by code → `graph.py` (finish), `summary.py`, `narrate.py`, `execution.py`.
 13. **You see the result**, and any calendar file you approved is saved to
     `backend/output/` → `cli.py`.
 
@@ -221,6 +255,7 @@ Run each from the `backend/` folder with `uv run python scripts/<name>.py`.
 | `smoke.py` | Makes one real call to Sarvam and one to Tavily to prove your keys work. Prints the replies, never the keys. | After setting up or changing keys in `.env`. | 1 Sarvam call, 1 Tavily credit |
 | `save_tavily_fixture.py` | Runs one real Tavily search for "laptop under 60000 price in India" and saves the reply as `tests/fixtures/tavily_laptop.json` (page text cut to 40,000 characters each). Refuses to save if your key is in the reply. | Only if you want to refresh that test fixture. Tests then need updating. | 1 Tavily credit |
 | `live_price_check.py` | Runs the real app once with the arguments you give, answers its questions itself (plan yes, calendar no, price Enter), and saves the real Tavily reply and the model's price pointers as `tests/fixtures/tavily_live.json` and `sarvam_live_pointers.json`. | When you want to test price search against live data. Overwrites those fixtures, so tests may then need updating. | Tavily and several Sarvam calls |
+| `summary_live.py` | Runs only the summary step live N times (default 10) on the sample's numbers, and counts how many passed first time, passed on retry or used the template. Prints each rejected text and why. | After changing the summary prompt or its checks. | 1–2 Sarvam calls per run |
 | `planner_live.py` | Asks the real model for a plan for the laptop goal N times (default 10) and counts how many passed first time, passed on retry or used the fixed plan. | After changing the planner or its prompt. | 1–2 Sarvam calls per run |
 
 ### Commands you will use most

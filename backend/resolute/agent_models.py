@@ -1,5 +1,5 @@
 """What the LLM may return. Pydantic checks content as well as shape: Sarvam 105B
-has returned "..." placeholders that pass a strict schema (see CLAUDE.md)."""
+has returned "..." placeholders that pass a strict schema."""
 
 from __future__ import annotations
 

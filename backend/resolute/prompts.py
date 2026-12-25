@@ -88,3 +88,10 @@ def summary_messages(values: dict[str, str], language: str) -> list[dict[str, st
             "a ranking. Do not give financial advice.")},
         {"role": "user", "content": "Values code will fill in:\n" + json.dumps(values, ensure_ascii=False)},
     ]
+
+
+def summary_fix_message(reason: str) -> dict[str, str]:
+    return {"role": "user", "content": (
+        f"Code rejected this summary: {reason}. Write the whole summary again and follow every "
+        "rule above. Keep {top_expenses} in a sentence of its own, never type a digit, and use "
+        "only the placeholders listed.")}

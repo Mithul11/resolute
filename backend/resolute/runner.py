@@ -31,7 +31,7 @@ __all__ = ["MAX_STEPS", "Answer", "Choices", "Runner", "drive_to_end", "resume_u
 
 Answer = Callable[[dict], "dict | None"]
 
-MAX_STEPS = 25  # CLAUDE.md rule 7
+MAX_STEPS = 25  # project rule 7
 LIMIT_STEP = 1_000_000  # events table step for the runner's own step-limit event
 
 

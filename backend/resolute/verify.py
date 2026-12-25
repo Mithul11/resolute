@@ -1,4 +1,4 @@
-"""Code checks that decide "verified" (SRS section 6, G9, CLAUDE.md rule 2).
+"""Code checks that decide "verified" (SRS section 6, G9, project rule 2).
 
 Each check uses a different method from finance.py, so a wrong formula there is
 caught here instead of being repeated:

@@ -1,4 +1,4 @@
-"""Money facts from the user's own words (G1, CLAUDE.md rule 1).
+"""Money facts from the user's own words (G1, project rule 1).
 
 The LLM may only point: price_text and saved_text are copies of the user's
 words. Code checks that the text really is in the goal and reads the number
