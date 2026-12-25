@@ -1,0 +1,51 @@
+{
+  "months_in_statement": 3,
+  "monthly_income": 32000,
+  "monthly_spend": 26000,
+  "monthly_surplus": 6000,
+  "monthly_by_category": {
+    "Rent": 10000,
+    "Groceries": 4200,
+    "Food delivery": 4000,
+    "Shopping": 2402,
+    "Transport": 2100,
+    "Bills": 1562,
+    "Family": 1000,
+    "Subscriptions": 500,
+    "Bank charges": 236
+  },
+  "recurring_subscriptions": [
+    {
+      "merchant": "CINEBOX",
+      "amount": 299
+    },
+    {
+      "merchant": "GYMPASS",
+      "amount": 201
+    }
+  ],
+  "goal": {
+    "item": "laptop",
+    "price": 60000,
+    "already_saved": 0
+  },
+  "futures": {
+    "change_nothing": {
+      "monthly": 6000,
+      "months": 10
+    },
+    "cut_spending": {
+      "food_delivery_cut": 2500,
+      "subscriptions_cut": 500,
+      "monthly": 9000,
+      "months": 7
+    },
+    "emi": {
+      "annual_rate_percent": 16,
+      "tenure_months": 12,
+      "emi": 5443.85,
+      "total_paid": 65326.22,
+      "extra_interest": 5326.22
+    }
+  }
+}
