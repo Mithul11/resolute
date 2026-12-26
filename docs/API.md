@@ -18,7 +18,9 @@ Real responses for every route below are in `frontend/src/samples/` (recorded on
 
 ## Features
 
-`GET /api/features` → `{"features": {...}, "prism_threshold": 0.8}`
+`GET /api/features` → `{"features": {...}, "prism_threshold": 0.8, "notes_privacy": "We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded."}`
+
+The Home screen shows `notes_privacy` as it is, next to the microphone and the text box.
 
 Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today only the first four can be true.
 

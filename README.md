@@ -2,7 +2,7 @@
 
 Resolute takes a money goal in your own words, such as "I want a ₹60,000 laptop", plus your bank statement, and turns it into a plan in which every number is worked out and checked by code.
 
-> **Status:** Resolute runs today from the command line and through a web API with live progress events. You can speak your goal in 10 Indian languages or English, and hear the result read back. The web screens, live link and demo video are coming soon.
+> **Status:** Resolute runs today from the command line and through a web API with live progress events. You can speak your goal in 10 Indian languages or English, and hear the result read back. Through the API you can also say what's on your mind, have it sorted into tasks and money goals, and get a small-steps plan for a task. The web screens, live link and demo video are coming soon.
 
 ## The problem
 
@@ -72,6 +72,30 @@ t4 create_reminders: verified (attempt 1)
 
 The search is retried twice (after 2 s, then 4 s), then you are asked for a price. The run never pretends: the result says plainly that there are no live prices, and the other tasks are still verified.
 
+## Get it done: speak your mind, sort and plan
+
+Through the web API (`docs/API.md`), not yet on screen:
+
+1. **Speak your mind** (`POST /api/mind`).
+   - One recording (WAV or M4A, at most 28 seconds, measured by code first) or a typed note becomes a list of items for you to confirm or edit. Sarvam **Dictate** turns speech into the list; a typed note is split by Sarvam-105B.
+   - Code keeps a due phrase only if those exact words were said. If the list can't be split, the whole note becomes one item to edit.
+2. **Sort** (`POST /api/sort`).
+   - Sarvam **Prism** says how likely each item is to be a task, a money goal or just a thought. Code picks the most likely kind itself and accepts it only at 0.80 or more; below that, you choose.
+   - The whole sentence is sent as context: in a live test, "project report" alone scored 0.76, and with the sentence 0.97.
+3. **Task plan** (`POST /api/plan`).
+   - Sarvam-105B proposes 3 to 5 steps. Code checks them: the first takes 10 minutes or less, none takes over 60, and all fit before the due date.
+   - A rejected plan goes back once with code's reason. After two rejections, Token Factory (`deepseekv4.1-flash-1214`, thinking off) gets one try, then fixed steps are used.
+   - Code reads the due date from your words ("Friday", "in 3 days", "1 January 2027", Hindi and Tamil day words), and you confirm it. Code places the steps on days and can save them as a calendar file.
+
+**Tested live on 26 Dec 2026:**
+- Spoken: "My project report is due Friday, and I also want a 60000 rupee laptop."
+- Dictate gave two items: "project report" (due "Friday") and "60000 rupee laptop".
+- Prism sorted them as a task (0.97) and a money goal (0.97).
+- **Plan:** code rejected the model's first plan, because its first step took 15 minutes. The retry passed with 4 steps (65 minutes, all today), and "Friday" was read as 1 January 2027.
+- **Forced rescue:** a rescue forced for the demo gave 5 steps from Token Factory, all passing code's checks. The result says it was forced. The switch can only be set on the server, never by a request.
+
+**Your notes and privacy:** We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded. Bank statements keep the stricter redaction described below.
+
 ## How we use Sarvam
 
 **Working today:**
@@ -86,6 +110,9 @@ The search is retried twice (after 2 s, then 4 s), then you are asked for a pric
 - **Saaras** (`saaras:v4`, speech to text, language detected automatically): say your goal aloud. Code measures the recording first (at most 28 seconds) and shows you what it heard; nothing starts until you press Enter or type a correction.
 - **Mayura** (`mayura:v1`; `sarvam-translate:v1` for longer text, or for one more try when a translation fails the check): translates the summary into Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Telugu. It translates the text while every number is still a placeholder. Code then checks that each placeholder is still there exactly once and that no digit was added, and only then fills in the numbers. A failed check shows the English summary and says why.
 - **Bulbul** (`bulbul:v3`, speaker `priya`): reads the summary aloud as an MP3 in the goal's language.
+- **Dictate** (`POST /v2/dictate` with `output_rules`): turns one recording of what's on your mind into a list of items.
+- **Prism** (Decisions API, `sarvam-prism`): gives the probability that each item is a task, a money goal or a thought.
+- **Token Factory** (`deepseekv4.1-flash-1214`, `reasoning_effort: "none"`): rescues a task plan after Sarvam-105B's plan is rejected twice.
 
 ## Why it can be trusted
 
@@ -102,7 +129,8 @@ The search is retried twice (after 2 s, then 4 s), then you are asked for a pric
 3. The item name (for example "laptop") and short pieces of web pages returned by the Tavily price search.
 4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
 
-5. To Saaras: your voice recording, only if you speak your goal. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
+5. For notes: to Dictate, your recording as recorded; to Sarvam-105B and Prism, the text of your notes with UPI IDs and card, account and phone numbers removed (names are not removed); for a task plan, the task and the time code worked out is available.
+6. To Saaras: your voice recording, only if you speak your goal. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
 
 **Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.
 
@@ -204,7 +232,7 @@ resolute/                      the project (git repository)
     │   ├── sarvam.py          talks to the Sarvam language model, with retries
     │   ├── amounts.py         reads money amounts from your own words
     │   ├── statement.py       reads the bank statement CSV, removing personal data as it reads
-    │   ├── redact.py          removes names, UPI IDs, card and phone numbers from text
+    │   ├── redact.py          removes UPI IDs and card, account and phone numbers; names too in statements
     │   ├── categories.py      sorts each payment into a spending category by keyword rules
     │   ├── tools.py           the four tools a plan may use, and their error types
     │   ├── finance.py         all money maths: spending summary and the three futures
@@ -220,6 +248,12 @@ resolute/                      the project (git repository)
     │   ├── api.py             web API: runs, live events, replies, files, saved run
     │   ├── views.py           what the API shows of a run (never a transaction)
     │   ├── limits.py          daily limits per visitor, per network and for the whole app
+    │   ├── buddy_api.py       web API for features, speak your mind, sort and task plan
+    │   ├── features.py        which features are on; anything not built yet is off
+    │   ├── mind.py            speak your mind: Dictate or typed text becomes a checked list
+    │   ├── sort.py            Prism sorts each item; code accepts it at 0.80 or more
+    │   ├── duedate.py         reads a due date from your words
+    │   ├── taskplan.py        3 to 5 checked steps, rescue, template and calendar file
     │   └── server.py          starts the web API
     ├── scripts/               small programs you run by hand (see below)
     ├── tests/                 automated tests; fakes live only here

@@ -20,7 +20,7 @@ from app.config import Settings
 from app.duedate import read_due
 from app.features import features
 from app.limits import IST, Limits, network_key
-from app.mind import MAX_TEXT, MindError, from_text, from_voice
+from app.mind import MAX_TEXT, NOTES_PRIVACY, MindError, from_text, from_voice
 from app.saaras import MAX_BYTES
 from app.sort import MAX_ITEMS, sort_items
 from app.taskplan import check_steps, make_plan, plan_ics, place
@@ -79,7 +79,8 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
 
     @router.get("/api/features")
     async def get_features() -> dict:
-        return {"features": features(settings), "prism_threshold": settings.prism_threshold}
+        return {"features": features(settings), "prism_threshold": settings.prism_threshold,
+                "notes_privacy": NOTES_PRIVACY}  # the Home screen shows this text as it is
 
     @router.post("/api/mind")
     async def mind(request: Request, response: Response, audio: UploadFile | None = File(None),

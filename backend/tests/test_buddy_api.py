@@ -24,6 +24,8 @@ def test_features_say_what_is_on(store):
     with api(store) as a:
         body = a.call("GET", "/api/features").json()
     assert body["prism_threshold"] == 0.8
+    assert body["notes_privacy"] == ("We remove UPI IDs and card, account and phone numbers from your notes. "
+                                     "Names you type or say are sent to Sarvam, and voice clips are sent as recorded.")
     f = body["features"]
     assert f["speak"] and f["sort"] and f["task_plan"] and f["money"]
     assert not f["research"] and not f["voice_agent"] and not f["check_in"]
