@@ -89,12 +89,20 @@ def _redact_names(text: str) -> str:
     return text
 
 
-def redact(text: str) -> str:
-    """Return the text with personal data replaced by [PLACEHOLDERS]. Idempotent."""
+def redact_numbers(text: str) -> str:
+    """Replace UPI IDs and account, card, phone and long numbers. Idempotent.
+
+    For free text the user typed or said (goals, tasks). The name rule in redact()
+    is for bank descriptions: on free text it would turn "by Friday" into "by [NAME]".
+    """
     out = UPI_ID.sub(_upi_id, text)
     out = ACCOUNT_LABELLED.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}{m.group(3)}[ACCOUNT]", out)
     out = CARD_GROUPED.sub("[CARD]", out)
     out = CARD_MASKED.sub("[CARD]", out)
     out = PHONE.sub("[PHONE]", out)
-    out = LONG_DIGITS.sub(_long_digits, out)
-    return _redact_names(out)
+    return LONG_DIGITS.sub(_long_digits, out)
+
+
+def redact(text: str) -> str:
+    """Return the bank description with personal data replaced by [PLACEHOLDERS]. Idempotent."""
+    return _redact_names(redact_numbers(text))

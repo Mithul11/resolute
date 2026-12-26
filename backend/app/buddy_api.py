@@ -1,0 +1,151 @@
+"""The "get it done" buddy over HTTP: features, speak your mind, sort and task plan.
+
+Each call that reaches Sarvam is counted against the daily limits (the same numbers
+as money goals, counted separately per feature). Nothing here is stored: the
+recording and the text are used for one request and dropped.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, date, datetime
+from typing import Any
+
+from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.engine import Engine
+
+from app.config import Settings
+from app.duedate import read_due
+from app.features import features
+from app.limits import IST, Limits, network_key
+from app.mind import MAX_TEXT, MindError, from_text, from_voice
+from app.saaras import MAX_BYTES
+from app.sort import MAX_ITEMS, sort_items
+from app.taskplan import check_steps, make_plan, plan_ics, place
+
+
+class SortItem(BaseModel):
+    id: str = Field(min_length=1, max_length=20)
+    text: str = Field(min_length=1, max_length=200)
+    due_words: str | None = Field(default=None, max_length=100)
+
+
+class SortRequest(BaseModel):
+    items: list[SortItem] = Field(min_length=1, max_length=MAX_ITEMS)
+    context: str | None = Field(default=None, max_length=MAX_TEXT)  # the sentence heard or typed
+
+
+class PlanRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=200)
+    due_words: str | None = Field(default=None, max_length=100)
+    due_date: date | None = None  # the date the user confirmed; wins over due_words
+
+
+class CalendarStep(BaseModel):
+    n: int = Field(ge=1, le=5)
+    text: str = Field(min_length=1, max_length=200)
+    minutes: int
+    type: str
+    day: date
+
+
+class CalendarRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=200)
+    steps: list[CalendarStep] = Field(min_length=1, max_length=5)
+    due_date: date | None = None
+
+
+def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
+                 visitor: Callable[[Request, Response], str], address: Callable[[Request], str],
+                 secret: str, now: Callable[[], datetime] | None = None) -> APIRouter:
+    clock = now or (lambda: datetime.now(UTC))
+    counts = {scope: Limits(engine, visitor=settings.visitor_daily_limit, network=settings.network_daily_limit,
+                            app=settings.app_daily_limit, now=clock, scope=scope, what=what)
+              for scope, what in (("speak", "recordings or notes"), ("sort", "sorts"), ("plan", "plans"))}
+    router = APIRouter()
+
+    def today() -> date:
+        return clock().astimezone(IST).date()
+
+    def require(name: str) -> None:
+        if not features(settings).get(name):
+            raise HTTPException(503, "This feature is turned off.")
+
+    def count(scope: str, request: Request, response: Response) -> JSONResponse | None:
+        refused = counts[scope].try_use(visitor(request, response), network_key(address(request), secret))
+        return JSONResponse({"error": refused}, status_code=429) if refused else None
+
+    @router.get("/api/features")
+    async def get_features() -> dict:
+        return {"features": features(settings), "prism_threshold": settings.prism_threshold}
+
+    @router.post("/api/mind")
+    async def mind(request: Request, response: Response, audio: UploadFile | None = File(None),
+                   text: str | None = Form(None)):
+        require("speak")
+        if (audio is None) == (text is None):
+            raise HTTPException(400, "Send a recording or text, not both.")
+        data = b""
+        if audio is not None:
+            data = await audio.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES:
+                raise HTTPException(413, "The recording is over 8 MB.")
+        elif not text.strip() or len(text.strip()) > MAX_TEXT:
+            raise HTTPException(400, f"Write 1 to {MAX_TEXT} characters.")
+        if refused := count("speak", request, response):
+            return refused
+        try:
+            result = await (from_voice(llm, data, audio.filename or "mind.wav") if audio is not None
+                            else from_text(llm, text))
+        except MindError as exc:
+            raise HTTPException(422, str(exc)) from None
+        finally:
+            del data  # the recording is not kept
+        return result.to_dict()
+
+    @router.post("/api/sort")
+    async def sort(body: SortRequest, request: Request, response: Response):
+        require("sort")
+        if refused := count("sort", request, response):
+            return refused
+        items, note = await sort_items(llm, [i.model_dump() for i in body.items], settings.prism_threshold,
+                                       body.context)
+        return {"items": items, "threshold": settings.prism_threshold, "note": note}
+
+    @router.post("/api/plan")
+    async def plan(body: PlanRequest, request: Request, response: Response):
+        require("task_plan")
+        day = today()
+        due, source = body.due_date, "you"
+        if due is None:
+            due, source = read_due(body.due_words, day), "read from your words"
+        if due is not None and due < day:
+            raise HTTPException(400, "The due date is in the past. Pick today or a later date.")
+        if refused := count("plan", request, response):
+            return refused
+        result = await make_plan(llm, body.task, due=due, today=day, per_day=settings.plan_minutes_per_day,
+                                 rescue_model=settings.rescue_model, force_rescue=settings.force_rescue)
+        out = result.to_dict()
+        out["due_date_source"] = source if due is not None else None
+        out["confirm_due_date"] = body.due_date is None  # code read it (or found none): the user confirms
+        return out
+
+    @router.post("/api/plan/calendar")
+    async def calendar(body: CalendarRequest):
+        require("task_plan")
+        steps = [s.model_dump(mode="json") for s in body.steps]
+        if [s["n"] for s in steps] != list(range(1, len(steps) + 1)):
+            raise HTTPException(400, "Steps must be numbered 1, 2, 3... in order.")
+        start = date.fromisoformat(steps[0]["day"])
+        reason = check_steps(steps, today=start, due=body.due_date, per_day=settings.plan_minutes_per_day)
+        if reason is None and [s["day"] for s in steps] != place(steps, start, settings.plan_minutes_per_day):
+            reason = "the days don't match the plan code made"
+        if reason:
+            raise HTTPException(400, f"This plan wasn't made by Resolute: {reason}.")
+        ics = plan_ics(body.task, steps, clock())
+        return Response(ics, media_type="text/calendar",
+                        headers={"Content-Disposition": 'attachment; filename="resolute-plan.ics"'})
+
+    return router

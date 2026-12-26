@@ -149,15 +149,22 @@ class SarvamClient:
         max_tokens: int,
         response_format: dict[str, Any] | None = None,
         temperature: float = 0.2,
+        model_name: str | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> ChatResult:
-        """One chat completion. Raises max_tokens once if the reply was cut off."""
+        """One chat completion. Raises max_tokens once if the reply was cut off.
+
+        `model_name` picks another Token Factory model; `extra` adds documented
+        top-level fields such as `reasoning_effort`.
+        """
         tokens = max_tokens
         for raised in (False, True):
             payload: dict[str, Any] = {
-                "model": self._settings.sarvam_model,
+                "model": model_name or self._settings.sarvam_model,
                 "messages": messages,
                 "max_tokens": tokens,
                 "temperature": temperature,
+                **(extra or {}),
             }
             if response_format is not None:
                 payload["response_format"] = response_format
@@ -188,6 +195,8 @@ class SarvamClient:
         *,
         max_tokens: int,
         schema_name: str | None = None,
+        model_name: str | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> T:
         """Structured output validated by Pydantic. One corrected retry on bad output."""
         schema = strict_schema(model)
@@ -205,7 +214,8 @@ class SarvamClient:
         }
         convo = [schema_note, *messages]
         for retried in (False, True):
-            result = await self.chat(convo, max_tokens=max_tokens, response_format=response_format)
+            result = await self.chat(convo, max_tokens=max_tokens, response_format=response_format,
+                                     model_name=model_name, extra=extra)
             try:
                 return model.model_validate_json(result.content)
             except ValidationError as exc:

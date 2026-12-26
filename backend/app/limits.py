@@ -36,24 +36,31 @@ def network_key(address: str, secret: str) -> str:
 
 class Limits:
     def __init__(self, engine: Engine, *, visitor: int, network: int, app: int,
-                 now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
+                 now: Callable[[], datetime] = lambda: datetime.now(UTC),
+                 scope: str = "", what: str = "") -> None:
+        """`scope` keeps separate counts for one feature ("" is the money goals, as before);
+        `what` names that feature's uses in the messages, such as "research steps"."""
         self.engine, self.now = engine, now
         self.limits = {"visitor": visitor, "network": network, "app": app}
+        self.prefix = f"{scope}:" if scope else ""
+        self.messages = MESSAGES if not scope else {k: v.replace("{what}", what or scope)
+                                                    for k, v in SCOPED.items()}
         usage.create(engine, checkfirst=True)
 
     def _day(self) -> str:
         return self.now().astimezone(IST).date().isoformat()
 
     def try_use(self, visitor_id: str, network_hash: str) -> str | None:
-        """Count one new goal. Returns None if allowed, else the reason (nothing counted)."""
+        """Count one use. Returns None if allowed, else the reason (nothing counted)."""
         day = self._day()
-        keys = {"visitor": f"visitor:{visitor_id}", "network": f"network:{network_hash}", "app": "app"}
+        p = self.prefix
+        keys = {"visitor": f"{p}visitor:{visitor_id}", "network": f"{p}network:{network_hash}", "app": f"{p}app"}
         with self.engine.begin() as conn:
             counts = {k: conn.execute(select(usage.c.count).where(
                 (usage.c.day == day) & (usage.c.key == key))).scalar() or 0 for k, key in keys.items()}
             for kind in ("app", "network", "visitor"):
                 if counts[kind] >= self.limits[kind]:
-                    return MESSAGES[kind].format(limit=self.limits[kind])
+                    return self.messages[kind].format(limit=self.limits[kind])
             for kind, key in keys.items():
                 if counts[kind]:
                     conn.execute(usage.update().where((usage.c.day == day) & (usage.c.key == key))
@@ -68,5 +75,13 @@ MESSAGES = {
     "network": "{limit} goals have been started from your network today, the daily limit. "
                "It resets at midnight India time.",
     "app": "Resolute has reached its limit of {limit} goals for today, to protect its API credits. "
+           "It resets at midnight India time.",
+}
+
+SCOPED = {
+    "visitor": "You've used {limit} {what} today, the daily limit. It resets at midnight India time.",
+    "network": "{limit} {what} have been used from your network today, the daily limit. "
+               "It resets at midnight India time.",
+    "app": "Resolute has reached its limit of {limit} {what} for today, to protect its API credits. "
            "It resets at midnight India time.",
 }
