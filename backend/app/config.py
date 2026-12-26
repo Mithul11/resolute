@@ -51,6 +51,33 @@ class Settings(BaseModel):
     max_parallel_runs: int = Field(default=3, ge=1)
     trust_proxy: bool = False  # True behind a host's proxy: read the visitor's address from X-Forwarded-For
 
+    # feature flags (see app/features.py); a feature that isn't built yet stays off
+    feature_speak: bool = True
+    feature_sort: bool = True
+    feature_task_plan: bool = True
+    feature_money: bool = True
+    feature_research: bool = False  # Managed Agents: off until its cost is known
+    feature_voice_agent: bool = False  # also needs the three voice ids below
+
+    # sort (Prism): an item is sorted only when its chosen option has this probability or more
+    prism_threshold: float = Field(default=0.80, gt=0, le=1)
+
+    # task plan: Token Factory rescue after two rejected plans; FORCE_RESCUE is local only
+    rescue_model: str = "deepseekv4.1-flash-1214"
+    force_rescue: bool = False  # read from the environment only; no request can turn it on
+    plan_minutes_per_day: int = Field(default=120, ge=60)  # a step can be 60 minutes
+
+    # research step (Managed Agents): its own daily limits
+    research_visitor_daily_limit: int = Field(default=1, ge=0)
+    research_network_daily_limit: int = Field(default=3, ge=0)
+    research_app_daily_limit: int = Field(default=10, ge=0)
+
+    # talk to your buddy (Voice Agents): ids from server config, never from the browser
+    voice_org_id: str = ""
+    voice_workspace_id: str = ""
+    voice_app_id: str = ""
+    voice_max_seconds: int = Field(default=120, ge=10, le=600)
+
     def require(self, *names: str) -> None:
         """Fail early, by name, when a needed key is empty. Never prints values."""
         missing = []

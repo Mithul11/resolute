@@ -1,0 +1,103 @@
+{
+  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026 with live Sarvam calls (voice clip made by Bulbul from the sentence shown in `heard`). For building screens only: the app must call the API and never show this as live data.",
+  "features": {
+    "features": {
+      "speak": true,
+      "sort": true,
+      "task_plan": true,
+      "money": true,
+      "check_in": false,
+      "task_sheet": false,
+      "research": false,
+      "voice_agent": false,
+      "festival": false,
+      "nudge": false,
+      "explainer": false
+    },
+    "prism_threshold": 0.8
+  },
+  "mind_voice": {
+    "source": "voice",
+    "heard": "My project report is due Friday, and I also want a 60000 rupee laptop.",
+    "language": "en-IN",
+    "items": [
+      {
+        "id": "i1",
+        "text": "project report",
+        "due_words": "Friday"
+      },
+      {
+        "id": "i2",
+        "text": "60000 rupee laptop",
+        "due_words": null
+      }
+    ],
+    "note": null,
+    "seconds": 6.0
+  },
+  "mind_text": {
+    "source": "text",
+    "heard": null,
+    "language": null,
+    "items": [
+      {
+        "id": "i1",
+        "text": "I need to finish my project report by Friday",
+        "due_words": "by Friday"
+      },
+      {
+        "id": "i2",
+        "text": "I also want to save for a 60,000 rupee laptop",
+        "due_words": null
+      },
+      {
+        "id": "i3",
+        "text": "I feel a bit stuck",
+        "due_words": null
+      }
+    ],
+    "note": null,
+    "seconds": null
+  },
+  "sort": {
+    "items": [
+      {
+        "id": "i1",
+        "text": "project report",
+        "kind": "task",
+        "suggested": "task",
+        "probability": 0.9722,
+        "confidence": 0.9582,
+        "needs_you": false
+      },
+      {
+        "id": "i2",
+        "text": "60000 rupee laptop",
+        "kind": "money_goal",
+        "suggested": "money_goal",
+        "probability": 0.9703,
+        "confidence": 0.9555,
+        "needs_you": false
+      }
+    ],
+    "threshold": 0.8,
+    "note": null
+  },
+  "_requests": {
+    "sort": {
+      "items": [
+        {
+          "id": "i1",
+          "text": "project report",
+          "due_words": "Friday"
+        },
+        {
+          "id": "i2",
+          "text": "60000 rupee laptop",
+          "due_words": null
+        }
+      ],
+      "context": "My project report is due Friday, and I also want a 60000 rupee laptop."
+    }
+  }
+}

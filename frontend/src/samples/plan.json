@@ -1,0 +1,173 @@
+{
+  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026 with live Sarvam calls (voice clip made by Bulbul from the sentence shown in `heard`). For building screens only: the app must call the API and never show this as live data. `plan_rescue` was made with FORCE_RESCUE on, set on the server only.",
+  "plan": {
+    "task": "project report",
+    "due_date": "2027-01-01",
+    "steps": [
+      {
+        "n": 1,
+        "text": "Gather the notes and materials you already have for the project report.",
+        "minutes": 10,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 2,
+        "text": "Research the latest guidelines and requirements for the report format.",
+        "minutes": 20,
+        "type": "research",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 3,
+        "text": "Outline the main sections and key points of your report.",
+        "minutes": 30,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 4,
+        "text": "Set a reminder to start drafting the first section tomorrow.",
+        "minutes": 5,
+        "type": "reminder",
+        "day": "2026-12-26"
+      }
+    ],
+    "how": "retry",
+    "fits": true,
+    "total_minutes": 65,
+    "forced": false,
+    "rejected": [
+      {
+        "attempt": 1,
+        "reason": "the first step takes 15 minutes; it must take 10 or less",
+        "steps": [
+          {
+            "text": "Gather all the materials and notes you have for the project report.",
+            "minutes": 15,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Research the latest guidelines and requirements for the report format.",
+            "minutes": 20,
+            "type": "research"
+          },
+          {
+            "text": "Outline the main sections and key points of your report.",
+            "minutes": 30,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Set a reminder to start drafting the first section tomorrow.",
+            "minutes": 5,
+            "type": "reminder"
+          }
+        ]
+      }
+    ],
+    "note": null,
+    "due_date_source": "read from your words",
+    "confirm_due_date": true
+  },
+  "plan_rescue": {
+    "task": "project report",
+    "due_date": "2027-01-01",
+    "steps": [
+      {
+        "n": 1,
+        "text": "Open a blank document and write the report title plus three rough section headings.",
+        "minutes": 10,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 2,
+        "text": "List every point you want the report to cover, without judging or ordering them yet.",
+        "minutes": 15,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 3,
+        "text": "Look up one or two sources or examples you can cite for the main points.",
+        "minutes": 20,
+        "type": "research",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 4,
+        "text": "Write the first section in rough form, letting it be imperfect.",
+        "minutes": 45,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 5,
+        "text": "Set a reminder to review what you wrote tomorrow and pick the next section.",
+        "minutes": 5,
+        "type": "reminder",
+        "day": "2026-12-26"
+      }
+    ],
+    "how": "rescue",
+    "fits": true,
+    "total_minutes": 95,
+    "forced": true,
+    "rejected": [
+      {
+        "attempt": 1,
+        "reason": "forced for the demo (FORCE_RESCUE)",
+        "steps": null
+      },
+      {
+        "attempt": 2,
+        "reason": "forced for the demo (FORCE_RESCUE)",
+        "steps": null
+      }
+    ],
+    "note": null,
+    "due_date_source": "read from your words",
+    "confirm_due_date": true
+  },
+  "_requests": {
+    "plan": {
+      "task": "project report",
+      "due_words": "Friday"
+    },
+    "calendar": {
+      "task": "project report",
+      "steps": [
+        {
+          "n": 1,
+          "text": "Gather the notes and materials you already have for the project report.",
+          "minutes": 10,
+          "type": "you_do_it",
+          "day": "2026-12-26"
+        },
+        {
+          "n": 2,
+          "text": "Research the latest guidelines and requirements for the report format.",
+          "minutes": 20,
+          "type": "research",
+          "day": "2026-12-26"
+        },
+        {
+          "n": 3,
+          "text": "Outline the main sections and key points of your report.",
+          "minutes": 30,
+          "type": "you_do_it",
+          "day": "2026-12-26"
+        },
+        {
+          "n": 4,
+          "text": "Set a reminder to start drafting the first section tomorrow.",
+          "minutes": 5,
+          "type": "reminder",
+          "day": "2026-12-26"
+        }
+      ],
+      "due_date": "2027-01-01"
+    }
+  },
+  "calendar_ics": "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Resolute//Task plan//EN\nCALSCALE:GREGORIAN\nMETHOD:PUBLISH\nBEGIN:VEVENT\nUID:5d4507e8-22c1-541f-b552-d0daf8a5ee75@resolute\nDTSTAMP:20261226T081323Z\nDTSTART;VALUE=DATE:20261226\nDTEND;VALUE=DATE:20261227\nSUMMARY:Step 1: Gather the notes and materials you already have for the pro\n ject report. (10 min)\nDESCRIPTION:Resolute plan for: project report\nTRANSP:TRANSPARENT\nEND:VEVENT\nBEGIN:VEVENT\nUID:802c5f20-a833-59a7-b696-f890220acccb@resolute\nDTSTAMP:20261226T081323Z\nDTSTART;VALUE=DATE:20261226\nDTEND;VALUE=DATE:20261227\nSUMMARY:Step 2: Research the latest guidelines and requirements for the rep\n ort format. (20 min)\nDESCRIPTION:Resolute plan for: project report\nTRANSP:TRANSPARENT\nEND:VEVENT\nBEGIN:VEVENT\nUID:ca8e4ea3-e472-5b5a-8a48-c41a22ac4b46@resolute\nDTSTAMP:20261226T081323Z\nDTSTART;VALUE=DATE:20261226\nDTEND;VALUE=DATE:20261227\nSUMMARY:Step 3: Outline the main sections and key points of your report. (3\n 0 min)\nDESCRIPTION:Resolute plan for: project report\nTRANSP:TRANSPARENT\nEND:VEVENT\nBEGIN:VEVENT\nUID:23d6c6ee-1395-52e5-8785-c7c13e6158d6@resolute\nDTSTAMP:20261226T081323Z\nDTSTART;VALUE=DATE:20261226\nDTEND;VALUE=DATE:20261227\nSUMMARY:Step 4: Set a reminder to start drafting the first section tomorrow\n . (5 min)\nDESCRIPTION:Resolute plan for: project report\nTRANSP:TRANSPARENT\nEND:VEVENT\nEND:VCALENDAR\n"
+}
