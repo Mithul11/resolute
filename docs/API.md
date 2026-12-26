@@ -22,7 +22,7 @@ Real responses for every route below are in `frontend/src/samples/` (recorded on
 
 The Home screen shows `notes_privacy` as it is, next to the microphone and the text box.
 
-Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today only `speak`, `sort`, `task_plan`, `money` and `check_in` can be true.
+Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today only `speak`, `sort`, `task_plan`, `check_in`, `festival`, `nudge` and `money` can be true.
 
 ## Speak your mind
 
@@ -134,6 +134,50 @@ Request (send the plan's steps as `/api/plan` returned them; `current` is the st
 - `current` past the last step gets 400.
 
 `POST /api/checkin/hear` with form field `audio` (WAV or M4A, 28 s or less) → `{"heard": "...", "language": "hi-IN", "confirm": true}`. Saaras writes down why they are stuck. Show it in an editable box; the user confirms it, then send it as `reason`. A failed hearing gets 422 "Try again, or type it." Counted with check-ins. The recording is not kept.
+
+## Festival alert
+
+Code only: no model call, so there is no daily limit. Dates come from official Government of India holiday lists (`docs/FESTIVALS.md`). Never pre-select a festival: the user chooses.
+
+`GET /api/festivals` → `{"festivals": [{"key", "name", "next_date", "listed_as", "source": {"title", "url"}, "moon_note"}], "window_days": 30, "choose": "..."}`. Keys: `new_year`, `sankranti_pongal`, `holi`, `eid_ul_fitr`, `onam`, `durga_puja`, `diwali`, `christmas`. Show the source with each date, and `moon_note` when set.
+
+`POST /api/festivals/alerts`, multipart form:
+
+| Field | |
+|---|---|
+| `file` or `use_sample=true` | the statement, as for money goals |
+| `festivals` | the user's choice, comma-separated keys (required) |
+| `monthly_saving` | optional: the goal's monthly saving, from the money plan |
+| `budgets` | optional JSON, such as `{"new_year": 800}`: extra the user plans to spend |
+
+Response: `{"today", "window_days": 30, "alerts": [...]}`, one alert per chosen festival 0 to 30 days away (full example in `samples/festivals.json`):
+
+```json
+{"key": "new_year", "name": "New Year", "date": "2027-01-01", "days_away": 6,
+ "source": {"title": "DoPT O.M. ...", "url": "https://..."}, "moon_note": null,
+ "last_time": null, "usual_month_spend": "26000.00", "usual_months": ["2026-09", "2026-10"],
+ "goal_monthly_saving": "1500.00", "room": "4500.00",
+ "needs_budget": true, "budget": "800.00", "budget_fits": true, "message": "We can't see an earlier New Year ..."}
+```
+
+- **`last_time`:** `{date, month, month_spend, extra}` when the festival's last date falls in a full month of the statement. `extra` is that month's spending minus the usual month. A usual month is the average of full months with none of the chosen festivals.
+- **`needs_budget: true`:** there is no earlier date to compare with, so ask the user how much extra they plan to spend, then send it in `budgets`. Code never guesses.
+- **`room`:** how much more than a usual month can be spent and still save `goal_monthly_saving` (income − usual spending − saving, never below 0). It is null without `monthly_saving`. `budget_fits` compares the budget with `room`.
+- 400 for no festival chosen, an unknown key, a bad amount or bad budgets.
+
+## Spending nudge
+
+`POST /api/nudge`, multipart: `file` or `use_sample=true`, and optional `festivals` (the user's choice). Code only.
+
+```json
+{"threshold_percent": 30, "month": "2026-11", "usual_months": ["2026-08", "2026-09", "2026-10"],
+ "items": [{"category": "Food delivery", "this_month": "2800.00", "usual": "2000.00", "percent_above": 40,
+            "fact": "You spent ₹2,800 on Food delivery in November 2026, 40% more than your usual ₹2,000.",
+            "option": "One option: set a ₹2,000 limit for Food delivery next month."}],
+ "festival_note": "November 2026 had Diwali, which may explain some of this.", "note": null}
+```
+
+The latest full month is compared, category by category, with the average of the earlier full months. A category is shown when it is 30% or more above that average. Show `fact` and `option` as they are: they never scold. A category with no earlier spending is not shown. With fewer than two full months, `items` is empty and `note` says why. The sample statement spends the same each month, so it gives no items.
 
 ## Money (built earlier)
 

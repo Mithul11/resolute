@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from app.config import Settings
 
-BUILT = ("speak", "sort", "task_plan", "check_in", "money")
-NOT_BUILT = ("task_sheet", "research", "voice_agent", "festival", "nudge", "explainer")
+BUILT = ("speak", "sort", "task_plan", "check_in", "festival", "nudge", "money")
+NOT_BUILT = ("task_sheet", "research", "voice_agent", "explainer")
 
 
 def features(settings: Settings) -> dict[str, bool]:

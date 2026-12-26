@@ -101,6 +101,21 @@ Through the web API (`docs/API.md`), not yet on screen:
 
 **Your notes and privacy:** We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded. Bank statements keep the stricter redaction described below.
 
+## Festivals and spending nudges
+
+Both are worked out by code alone, with no model.
+
+- **Festival alert** (`POST /api/festivals/alerts`).
+  - You choose which festivals matter to you; none is assumed.
+  - For each chosen festival within 30 days, code finds that festival's last date in your statement and compares that month's spending with a usual month. With your goal's monthly saving, it says how much extra you can spend and still keep the goal on track.
+  - If the statement has no earlier date for the festival, it asks for your budget instead of guessing.
+  - Every date (New Year, Makar Sankranti/Pongal, Holi, Eid, Onam, Durga Puja, Diwali and Christmas, for 2026 and 2027) was checked against an official Government of India holiday list. The sources are in [docs/FESTIVALS.md](docs/FESTIVALS.md).
+- **Spending nudge** (`POST /api/nudge`). When a category in your latest full month is 30% or more above your own usual month, it states the fact and one option, such as "You spent ₹2,800 on Food delivery in November 2026, 40% more than your usual ₹2,000. One option: set a ₹2,000 limit for Food delivery next month."
+
+**Tested on 26 Dec 2026** against the running app with made-up statements:
+- With the sample statement, New Year (6 days away) and Makar Sankranti (19 days away) were flagged. Neither is in the statement, so the app asked for a budget. With a saving of ₹1,500 a month, it said up to ₹4,500 extra keeps the goal on track.
+- The sample statement spends the same each month, so it gave no nudge. The test statement gave two: Food delivery (40% above usual) and Transport (30%).
+
 ## How we use Sarvam
 
 **Working today:**
@@ -215,6 +230,8 @@ resolute/                      the project (git repository)
 ├── .vscode/settings.json      hides cache folders in VS Code's file list
 ├── README.md                  this file
 ├── docs/
+│   ├── API.md                 the web API, for the frontend
+│   ├── FESTIVALS.md           festival dates and the official lists they come from
 │   └── SRS.md                 what the app must do, and how each part is checked
 ├── samples/
 │   ├── statement.csv          a sample bank statement to try the app with
@@ -261,6 +278,9 @@ resolute/                      the project (git repository)
     │   ├── duedate.py         reads a due date from your words
     │   ├── taskplan.py        3 to 5 checked steps, rescue, template and calendar file
     │   ├── checkin.py         done gives the next step; stuck gives a checked step of 5 minutes or less
+    │   ├── festivals.py       festival alert: dates from official lists, compared with your usual month
+    │   ├── nudge.py           a category 30% or more above your usual month: the fact and one option
+    │   ├── alerts_api.py      web API for festivals and nudges (code only)
     │   └── server.py          starts the web API
     ├── scripts/               small programs you run by hand (see below)
     ├── tests/                 automated tests; fakes live only here

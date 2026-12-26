@@ -27,6 +27,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, Response, Uploa
 from fastapi.responses import JSONResponse
 from sse_starlette.sse import EventSourceResponse
 
+from app.alerts_api import alerts_router
 from app.buddy_api import buddy_router
 from app.config import Settings
 from app.db import UNFINISHED, Store
@@ -184,6 +185,7 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
 
     api.include_router(buddy_router(settings=settings, engine=store.engine, llm=llm, visitor=visitor,
                                     address=address, secret=secret, now=now))
+    api.include_router(alerts_router(settings=settings, read_upload=_read_upload, sample=SAMPLE, now=now))
 
     @api.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:

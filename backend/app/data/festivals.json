@@ -1,0 +1,76 @@
+{
+  "_note": "Festival dates, each checked by hand against an official Government of India holiday list on 26 Dec 2026. See docs/FESTIVALS.md. 'list' says which list it is on: gazetted (closed) or restricted.",
+  "sources": {
+    "dopt_2027": {
+      "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+      "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+    },
+    "dopt_2026_gazetted": {
+      "title": "List of gazetted holidays to be observed during the year 2026 in Central Government offices located in Uttarakhand, as per DoPT O.M. F.No.12/2/2023-JCA dated 3 July 2025 (CGEWCC Dehradun, 21 Nov 2025).",
+      "url": "https://dfe.gov.in/uploads/documents/list-of-gazetted-holidays-2026.pdf"
+    },
+    "dopt_2026_restricted": {
+      "title": "List of restricted holidays to be observed during the year 2026 in Central Government offices located in Uttarakhand, as per DoPT O.M. F.No.12/2/2023-JCA dated 3 July 2025 (CGEWCC Dehradun, 21 Nov 2025).",
+      "url": "https://dfe.gov.in/uploads/documents/list-of-restricted-holiidays-2026.pdf"
+    }
+  },
+  "festivals": {
+    "new_year": {
+      "name": "New Year",
+      "dates": [
+        {"date": "2026-01-01", "listed_as": "New Year's day", "list": "restricted", "source": "dopt_2026_restricted"},
+        {"date": "2027-01-01", "listed_as": "New Year's Day", "list": "restricted", "source": "dopt_2027"}
+      ]
+    },
+    "sankranti_pongal": {
+      "name": "Makar Sankranti / Pongal",
+      "dates": [
+        {"date": "2026-01-14", "listed_as": "Makar Sankranti; Magha Bihu / Pongal (same day)", "list": "restricted", "source": "dopt_2026_restricted"},
+        {"date": "2027-01-14", "listed_as": "Makar Sankranti / Magha Bihu (Pongal is listed on 15 January)", "list": "restricted", "source": "dopt_2027"}
+      ]
+    },
+    "holi": {
+      "name": "Holi",
+      "dates": [
+        {"date": "2026-03-04", "listed_as": "Holi", "list": "gazetted", "source": "dopt_2026_gazetted"},
+        {"date": "2027-03-23", "listed_as": "Holi", "list": "gazetted", "source": "dopt_2027"}
+      ]
+    },
+    "eid_ul_fitr": {
+      "name": "Eid (Id-ul-Fitr)",
+      "moon_note": "The date may move by a day depending on the sighting of the moon (DoPT O.M. para 5).",
+      "dates": [
+        {"date": "2026-03-21", "listed_as": "Id-ul-Fitr", "list": "gazetted", "source": "dopt_2026_gazetted"},
+        {"date": "2027-03-10", "listed_as": "Id-ul-Fitr", "list": "gazetted", "source": "dopt_2027"}
+      ]
+    },
+    "onam": {
+      "name": "Onam",
+      "dates": [
+        {"date": "2026-08-26", "listed_as": "Onam or Thiru Onam Day", "list": "restricted", "source": "dopt_2026_restricted"},
+        {"date": "2027-09-12", "listed_as": "Onam or Thiru Onam Day", "list": "restricted", "source": "dopt_2027"}
+      ]
+    },
+    "durga_puja": {
+      "name": "Durga Puja",
+      "dates": [
+        {"date": "2026-10-19", "listed_as": "Dussehra (Mahashtami)", "list": "restricted", "source": "dopt_2026_restricted"},
+        {"date": "2027-10-07", "listed_as": "Dussehra (Mahashtami)", "list": "restricted", "source": "dopt_2027"}
+      ]
+    },
+    "diwali": {
+      "name": "Diwali",
+      "dates": [
+        {"date": "2026-11-08", "listed_as": "Diwali (Deepavali)", "list": "gazetted", "source": "dopt_2026_gazetted"},
+        {"date": "2027-10-29", "listed_as": "Diwali (Deepavali)", "list": "gazetted", "source": "dopt_2027"}
+      ]
+    },
+    "christmas": {
+      "name": "Christmas",
+      "dates": [
+        {"date": "2026-12-25", "listed_as": "Christmas Day", "list": "gazetted", "source": "dopt_2026_gazetted"},
+        {"date": "2027-12-25", "listed_as": "Christmas Day", "list": "gazetted", "source": "dopt_2027"}
+      ]
+    }
+  }
+}

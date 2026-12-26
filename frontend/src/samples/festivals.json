@@ -1,0 +1,199 @@
+{
+  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026. Code only: no model call. 'alerts' and 'nudge_sample' use the made-up sample statement (samples/statement.csv), whose spending is the same each month, so it has no nudge. 'nudge_test_statement' uses the made-up statement in backend/tests/test_festivals.py. For building screens only: the app must call the API and never show this as live data.",
+  "festivals": {
+    "festivals": [
+      {
+        "key": "new_year",
+        "name": "New Year",
+        "next_date": "2027-01-01",
+        "listed_as": "New Year's Day",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      },
+      {
+        "key": "sankranti_pongal",
+        "name": "Makar Sankranti / Pongal",
+        "next_date": "2027-01-14",
+        "listed_as": "Makar Sankranti / Magha Bihu (Pongal is listed on 15 January)",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      },
+      {
+        "key": "holi",
+        "name": "Holi",
+        "next_date": "2027-03-23",
+        "listed_as": "Holi",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      },
+      {
+        "key": "eid_ul_fitr",
+        "name": "Eid (Id-ul-Fitr)",
+        "next_date": "2027-03-10",
+        "listed_as": "Id-ul-Fitr",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": "The date may move by a day depending on the sighting of the moon (DoPT O.M. para 5)."
+      },
+      {
+        "key": "onam",
+        "name": "Onam",
+        "next_date": "2027-09-12",
+        "listed_as": "Onam or Thiru Onam Day",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      },
+      {
+        "key": "durga_puja",
+        "name": "Durga Puja",
+        "next_date": "2027-10-07",
+        "listed_as": "Dussehra (Mahashtami)",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      },
+      {
+        "key": "diwali",
+        "name": "Diwali",
+        "next_date": "2027-10-29",
+        "listed_as": "Diwali (Deepavali)",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      },
+      {
+        "key": "christmas",
+        "name": "Christmas",
+        "next_date": "2027-12-25",
+        "listed_as": "Christmas Day",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null
+      }
+    ],
+    "window_days": 30,
+    "choose": "Choose the festivals that matter to you. We don't assume any."
+  },
+  "alerts_request": {
+    "use_sample": true,
+    "festivals": "new_year,sankranti_pongal,diwali",
+    "monthly_saving": "1500",
+    "budgets": {
+      "new_year": 800
+    }
+  },
+  "alerts": {
+    "today": "2026-12-26",
+    "window_days": 30,
+    "alerts": [
+      {
+        "key": "new_year",
+        "name": "New Year",
+        "date": "2027-01-01",
+        "days_away": 6,
+        "listed_as": "New Year's Day",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null,
+        "last_time": null,
+        "usual_month_spend": "26000.00",
+        "usual_months": [
+          "2026-09",
+          "2026-10"
+        ],
+        "goal_monthly_saving": "1500.00",
+        "room": "4500.00",
+        "needs_budget": true,
+        "budget": "800.00",
+        "budget_fits": true,
+        "message": "We can't see an earlier New Year in your statement next to a usual month, so we won't guess. How much extra do you plan to spend for it? To keep your goal on track, you can spend up to ₹4,500 more than a usual month."
+      },
+      {
+        "key": "sankranti_pongal",
+        "name": "Makar Sankranti / Pongal",
+        "date": "2027-01-14",
+        "days_away": 19,
+        "listed_as": "Makar Sankranti / Magha Bihu (Pongal is listed on 15 January)",
+        "source": {
+          "title": "DoPT O.M. F.No.12/2/2023-JCA dated 16 July 2026: Holidays to be observed in Central Government Offices during the year 2027 (Annexure I: holidays; Annexure II: restricted holidays). Copy forwarded by Department of Posts letter No. Y-21/2/2026-PE-II-DOP dated 08-09-2026.",
+          "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
+        },
+        "moon_note": null,
+        "last_time": null,
+        "usual_month_spend": "26000.00",
+        "usual_months": [
+          "2026-09",
+          "2026-10"
+        ],
+        "goal_monthly_saving": "1500.00",
+        "room": "4500.00",
+        "needs_budget": true,
+        "budget": null,
+        "budget_fits": null,
+        "message": "We can't see an earlier Makar Sankranti / Pongal in your statement next to a usual month, so we won't guess. How much extra do you plan to spend for it? To keep your goal on track, you can spend up to ₹4,500 more than a usual month."
+      }
+    ]
+  },
+  "nudge_sample": {
+    "threshold_percent": 30,
+    "month": "2026-11",
+    "usual_months": [
+      "2026-09",
+      "2026-10"
+    ],
+    "items": [],
+    "festival_note": null,
+    "note": null
+  },
+  "nudge_test_statement": {
+    "threshold_percent": 30,
+    "month": "2026-11",
+    "usual_months": [
+      "2026-08",
+      "2026-09",
+      "2026-10"
+    ],
+    "items": [
+      {
+        "category": "Food delivery",
+        "this_month": "2800.00",
+        "usual": "2000.00",
+        "percent_above": 40,
+        "fact": "You spent ₹2,800 on Food delivery in November 2026, 40% more than your usual ₹2,000.",
+        "option": "One option: set a ₹2,000 limit for Food delivery next month."
+      },
+      {
+        "category": "Transport",
+        "this_month": "1300.00",
+        "usual": "1000.00",
+        "percent_above": 30,
+        "fact": "You spent ₹1,300 on Transport in November 2026, 30% more than your usual ₹1,000.",
+        "option": "One option: set a ₹1,000 limit for Transport next month."
+      }
+    ],
+    "festival_note": "November 2026 had Diwali, which may explain some of this.",
+    "note": null
+  }
+}

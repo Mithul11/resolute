@@ -29,7 +29,7 @@ def test_features_say_what_is_on(store):
     f = body["features"]
     assert f["speak"] and f["sort"] and f["task_plan"] and f["money"]
     assert not f["research"] and not f["voice_agent"] and not f["task_sheet"]
-    assert f["check_in"]
+    assert f["check_in"] and f["festival"] and f["nudge"]
 
 
 def test_speak_your_mind_by_voice_and_by_text(store):
