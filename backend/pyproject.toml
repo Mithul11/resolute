@@ -13,6 +13,7 @@ dependencies = [
     "psycopg[binary]>=3.3.11",
     "pydantic>=2.7",
     "python-multipart>=0.0.18",
+    "sarvam-managed-agents==0.2.0",
     "sqlalchemy>=2.1.10",
     "sse-starlette>=2.1",
     "uvicorn>=0.32",
@@ -21,6 +22,9 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8",
+]
+dub = [
+    "sarvamai==0.1.52",
 ]
 
 [build-system]

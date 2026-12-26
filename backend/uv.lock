@@ -967,6 +967,7 @@ dependencies = [
     { name = "psycopg-pool" },
     { name = "pydantic" },
     { name = "python-multipart" },
+    { name = "sarvam-managed-agents" },
     { name = "sqlalchemy" },
     { name = "sse-starlette" },
     { name = "uvicorn" },
@@ -975,6 +976,9 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
+]
+dub = [
+    { name = "sarvamai" },
 ]
 
 [package.metadata]
@@ -988,6 +992,7 @@ requires-dist = [
     { name = "psycopg-pool", specifier = ">=3.3.4" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "python-multipart", specifier = ">=0.0.18" },
+    { name = "sarvam-managed-agents", specifier = "==0.2.0" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
     { name = "sse-starlette", specifier = ">=2.1" },
     { name = "uvicorn", specifier = ">=0.32" },
@@ -995,6 +1000,37 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
+dub = [{ name = "sarvamai", specifier = "==0.1.52" }]
+
+[[package]]
+name = "sarvam-managed-agents"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b5/58/04c4752eae8fd48fcc35c8471f72cfe38ed9596a75c7e65246400de04c70/sarvam_managed_agents-0.2.0.tar.gz", hash = "sha256:b08947b33e9fff1175b58351dcca67568a42830a51bb77bbcaeb305468d93af6", size = 385175, upload-time = "2026-12-23T11:37:50.758Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4b/99/c13e471d7d66e2a09719fc134baf63007a64f8e96bbc65a0fe897b0658e6/sarvam_managed_agents-0.2.0-py3-none-any.whl", hash = "sha256:b373cbccc59ac4ffcecaa1dd5842408bbfc10b78118a942abcfa505b7fe699cf", size = 442345, upload-time = "2026-12-23T11:37:49.59Z" },
+]
+
+[[package]]
+name = "sarvamai"
+version = "0.1.52"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-core" },
+    { name = "typing-extensions" },
+    { name = "websockets" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/38/5a/c24784bbc524748957dc08874120a37f685230d74c4fa15a4237e2c361ca/sarvamai-0.1.52.tar.gz", hash = "sha256:5360af6b2c6ff482b1747a2842effd9df24d4227a2de38586f0f2e1de4c7be22", size = 358598, upload-time = "2026-12-21T10:40:40.376Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b2/df/7fc5e1355e0249a12051eaa1fa7bcccda4be33a1d01b710317f8b8bf36d5/sarvamai-0.1.52-py3-none-any.whl", hash = "sha256:810f9d25769ea7261eb4aad6c12fa79d2f68f77a40f35e66b9675fe1c0a6009c", size = 737189, upload-time = "2026-12-21T10:40:38.897Z" },
+]
 
 [[package]]
 name = "sniffio"
