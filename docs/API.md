@@ -22,7 +22,7 @@ Real responses for every route below are in `frontend/src/samples/` (recorded on
 
 The Home screen shows `notes_privacy` as it is, next to the microphone and the text box.
 
-Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today only the first four can be true.
+Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today only `speak`, `sort`, `task_plan`, `money` and `check_in` can be true.
 
 ## Speak your mind
 
@@ -106,6 +106,34 @@ Response (the full one is in `samples/plan.json`):
 - A due date in the past gets 400. Counted against the daily limit ("plan").
 
 `POST /api/plan/calendar` with `{"task", "steps", "due_date"}`, sending the steps exactly as `/api/plan` returned them, gives a `text/calendar` file (`resolute-plan.ics`): one all-day event per step on its day. Code checks the steps again and refuses a plan it didn't make (400).
+
+## Check-in
+
+`POST /api/checkin`
+
+Request (send the plan's steps as `/api/plan` returned them; `current` is the step the check-in is about, counted from 1):
+
+```json
+{"task": "Project report", "current": 2, "status": "stuck",
+ "reason": "I keep staring at the blank page and don't know how to begin the introduction",
+ "steps": [{"text": "Gather the notes...", "minutes": 10},
+           {"text": "Write the introduction and outline the main sections.", "minutes": 25},
+           {"text": "Draft the findings section.", "minutes": 30}]}
+```
+
+- **`status: "done"`** → `{"status": "done", "all_done": false, "next": {"n": 3, "text": "...", "minutes": 30}}`. Pure code: no model call and not counted against any limit. `all_done: true` and `next: null` after the last step.
+- **`status: "stuck"`** → one smaller step (full example in `samples/checkin.json`):
+
+```json
+{"status": "stuck", "current": 2, "how": "model", "rejected": [],
+ "step": {"text": "Write down three key points you already know about the project, then use them to draft one sentence for the introduction.",
+          "minutes": 3, "type": "you_do_it"}}
+```
+
+- Code checks the smaller step: 1 to 5 minutes, and shorter than the step they are stuck on; not the same step; no blaming words ("lazy", "excuses"...). A rejected step goes back once with code's reason (`how: "retry"`); after that a fixed, kind step is used (`how: "template"`). `reason` is optional (300 characters or less). Counted against the daily limit ("check-ins").
+- `current` past the last step gets 400.
+
+`POST /api/checkin/hear` with form field `audio` (WAV or M4A, 28 s or less) → `{"heard": "...", "language": "hi-IN", "confirm": true}`. Saaras writes down why they are stuck. Show it in an editable box; the user confirms it, then send it as `reason`. A failed hearing gets 422 "Try again, or type it." Counted with check-ins. The recording is not kept.
 
 ## Money (built earlier)
 

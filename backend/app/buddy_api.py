@@ -1,4 +1,4 @@
-"""The "get it done" buddy over HTTP: features, speak your mind, sort and task plan.
+"""The "get it done" buddy over HTTP: features, speak your mind, sort, task plan and check-in.
 
 Each call that reaches Sarvam is counted against the daily limits (the same numbers
 as money goals, counted separately per feature). Nothing here is stored: the
@@ -9,19 +9,21 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
 
+from app.checkin import MAX_REASON, next_step, smaller_step
 from app.config import Settings
 from app.duedate import read_due
 from app.features import features
 from app.limits import IST, Limits, network_key
 from app.mind import MAX_TEXT, NOTES_PRIVACY, MindError, from_text, from_voice
-from app.saaras import MAX_BYTES
+from app.saaras import MAX_BYTES, VoiceError, transcribe
+from app.sarvam import SarvamError
 from app.sort import MAX_ITEMS, sort_items
 from app.taskplan import check_steps, make_plan, plan_ics, place
 
@@ -57,13 +59,27 @@ class CalendarRequest(BaseModel):
     due_date: date | None = None
 
 
+class CheckStep(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    minutes: int = Field(ge=1, le=60)
+
+
+class CheckinRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=200)
+    steps: list[CheckStep] = Field(min_length=1, max_length=5)
+    current: int = Field(ge=1, le=5)  # the step the check-in is about, counted from 1
+    status: Literal["done", "stuck"]
+    reason: str | None = Field(default=None, max_length=MAX_REASON)  # typed, or heard and confirmed
+
+
 def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
                  visitor: Callable[[Request, Response], str], address: Callable[[Request], str],
                  secret: str, now: Callable[[], datetime] | None = None) -> APIRouter:
     clock = now or (lambda: datetime.now(UTC))
     counts = {scope: Limits(engine, visitor=settings.visitor_daily_limit, network=settings.network_daily_limit,
                             app=settings.app_daily_limit, now=clock, scope=scope, what=what)
-              for scope, what in (("speak", "recordings or notes"), ("sort", "sorts"), ("plan", "plans"))}
+              for scope, what in (("speak", "recordings or notes"), ("sort", "sorts"), ("plan", "plans"),
+                                       ("checkin", "check-ins"))}
     router = APIRouter()
 
     def today() -> date:
@@ -148,5 +164,37 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
         ics = plan_ics(body.task, steps, clock())
         return Response(ics, media_type="text/calendar",
                         headers={"Content-Disposition": 'attachment; filename="resolute-plan.ics"'})
+
+    @router.post("/api/checkin")
+    async def checkin(body: CheckinRequest, request: Request, response: Response):
+        require("check_in")
+        if body.current > len(body.steps):
+            raise HTTPException(400, f"There is no step {body.current}; the plan has {len(body.steps)}.")
+        steps = [s.model_dump() for s in body.steps]
+        if body.status == "done":
+            return {"status": "done", **next_step(steps, body.current)}  # code only: no model call
+        if refused := count("checkin", request, response):
+            return refused
+        result = await smaller_step(llm, body.task, steps[body.current - 1], body.reason)
+        return {"status": "stuck", "current": body.current, **result.to_dict()}
+
+    @router.post("/api/checkin/hear")
+    async def checkin_hear(request: Request, response: Response, audio: UploadFile = File(...)):
+        """Why they are stuck, spoken: Saaras writes it down; the person confirms it before /api/checkin."""
+        require("check_in")
+        data = await audio.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise HTTPException(413, "The recording is over 8 MB.")
+        if refused := count("checkin", request, response):
+            return refused
+        try:
+            heard = await transcribe(llm, data, audio.filename or "stuck.wav")
+        except VoiceError as exc:
+            raise HTTPException(422, str(exc)) from None
+        except SarvamError:
+            raise HTTPException(422, "We couldn't hear that just now. Try again, or type it.") from None
+        finally:
+            del data  # the recording is not kept
+        return {"heard": heard.text[:MAX_REASON], "language": heard.language_code, "confirm": True}
 
     return router

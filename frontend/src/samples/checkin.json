@@ -1,0 +1,67 @@
+{
+  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026 with a live Sarvam-105B call for stuck (done makes no model call). For building screens only: the app must call the API and never show this as live data.",
+  "done": {
+    "request": {
+      "task": "Project report",
+      "steps": [
+        {
+          "text": "Gather the notes and materials you already have for the project report.",
+          "minutes": 10
+        },
+        {
+          "text": "Write the introduction and outline the main sections.",
+          "minutes": 25
+        },
+        {
+          "text": "Draft the findings section.",
+          "minutes": 30
+        }
+      ],
+      "current": 2,
+      "status": "done",
+      "reason": null
+    },
+    "response": {
+      "status": "done",
+      "all_done": false,
+      "next": {
+        "n": 3,
+        "text": "Draft the findings section.",
+        "minutes": 30
+      }
+    }
+  },
+  "stuck": {
+    "request": {
+      "task": "Project report",
+      "steps": [
+        {
+          "text": "Gather the notes and materials you already have for the project report.",
+          "minutes": 10
+        },
+        {
+          "text": "Write the introduction and outline the main sections.",
+          "minutes": 25
+        },
+        {
+          "text": "Draft the findings section.",
+          "minutes": 30
+        }
+      ],
+      "current": 2,
+      "status": "stuck",
+      "reason": "I keep staring at the blank page and don't know how to begin the introduction"
+    },
+    "response": {
+      "status": "stuck",
+      "current": 2,
+      "step": {
+        "text": "Write down three key points you already know about the project, then use them to draft one sentence for the introduction.",
+        "minutes": 3,
+        "type": "you_do_it"
+      },
+      "how": "model",
+      "rejected": []
+    }
+  }
+}

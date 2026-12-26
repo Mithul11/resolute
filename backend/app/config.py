@@ -56,6 +56,7 @@ class Settings(BaseModel):
     feature_sort: bool = True
     feature_task_plan: bool = True
     feature_money: bool = True
+    feature_check_in: bool = True
     feature_research: bool = False  # Managed Agents: off until its cost is known
     feature_voice_agent: bool = False  # also needs the three voice ids below
 
