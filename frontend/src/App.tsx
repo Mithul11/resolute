@@ -1,0 +1,77 @@
+import { useEffect, useState } from "react";
+import { api, type Features } from "./api";
+import { SampleBanner } from "./components/SampleBanner";
+import { type Run, sampleRun } from "./run";
+import { Home } from "./screens/Home";
+import { Plan } from "./screens/Plan";
+import homeSample from "./samples/home.json";
+
+type Screen = "home" | "plan";
+
+function screenFromHash(): Screen {
+  return window.location.hash === "#/plan" ? "plan" : "home";
+}
+
+export function App() {
+  const [screen, setScreen] = useState<Screen>(screenFromHash);
+  const [features, setFeatures] = useState<Features | null>(null);
+  const [featuresError, setFeaturesError] = useState<string | null>(null);
+  const [sample, setSample] = useState(false);
+  const [run, setRun] = useState<Run>({ used: [] });
+  const [language, setLanguage] = useState(() => localStorage.getItem("resolute-language") ?? "en-IN");
+
+  useEffect(() => {
+    api.features().then(setFeatures, (e: Error) => setFeaturesError(e.message));
+  }, []);
+  useEffect(() => {
+    const onHash = () => setScreen(screenFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => localStorage.setItem("resolute-language", language), [language]);
+  // Nothing is kept between visits, so a reload on #/plan starts again at Home.
+  const hasRun = Boolean(run.mind || run.sheet);
+  useEffect(() => {
+    if (screen === "plan" && !hasRun) history.replaceState(null, "", "#/");
+  }, [screen, hasRun]);
+
+  // Sample mode belongs to the Plan screen. Back at Home, the next run is the user's own.
+  useEffect(() => {
+    if (screen === "home" && sample) { setSample(false); setRun({ used: [] }); }
+  }, [screen, sample]);
+
+  const go = (to: Screen) => {
+    window.location.hash = to === "home" ? "#/" : `#/${to}`;
+    setScreen(to);
+    window.scrollTo(0, 0);
+  };
+  // Sample mode still uses the live flags when they loaded; otherwise those recorded with the sample.
+  const shown: Features | null = sample && !features
+    ? { ...homeSample.features, notes_privacy: "" }
+    : features;
+
+  return (
+    <>
+      <a
+        href="#main"
+        onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:bg-card focus:px-3 focus:py-2">
+        Skip to the main content
+      </a>
+      {sample && <SampleBanner onLeave={() => { setSample(false); setRun({ used: [] }); go("home"); }} />}
+      {screen === "plan" && hasRun ? (
+        <Plan run={run} features={shown} sample={sample} onBack={() => go("home")}
+          onUse={(product) => setRun((r) => (r.used.includes(product) ? r : { ...r, used: [...r.used, product] }))} />
+      ) : (
+        <Home
+          features={shown}
+          featuresError={sample ? null : featuresError}
+          language={language}
+          onLanguage={setLanguage}
+          onRun={(next) => { setRun(next); go("plan"); }}
+          onTrySample={() => { setSample(true); setRun(sampleRun()); go("plan"); }}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  /* Sizes are in rem, so they follow the text size set in the browser or the system. */
+  html { font-size: 100%; }
+  /* On iPhone and iPad, follow the system Text Size (Dynamic Type). */
+  @supports (font: -apple-system-body) {
+    html { font: -apple-system-body; }
+  }
+  html { background: var(--color-page); color: var(--color-text); font-family: var(--font-body); }
+  body { min-height: 100dvh; margin: 0; font-size: 1.0625rem; line-height: 1.55; }
+  h1, h2, h3 { font-family: var(--font-heading); line-height: 1.1; }
+  :focus-visible { outline: 3px solid var(--color-highlight); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: var(--color-highlight); color: var(--color-on-primary); }
+}
