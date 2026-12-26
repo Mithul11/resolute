@@ -93,7 +93,7 @@ Through the web API (`docs/API.md`), not yet on screen:
 
 5. **Task sheet** (`POST /api/tasksheet`).
    - Upload an assignment sheet (PDF, JPEG or PNG; at most 5 MB and 10 pages). Sarvam **Document AI** fills three fields: the title, the due date exactly as printed, and the items the work must include. A value it can't find stays empty.
-   - Code reads the printed date (including day-first dates such as 01/01/2027) and checks that any printed weekday matches it. You confirm the title and the date, then make a plan from it.
+   - Code reads the printed date (including day-first dates such as 01/01/2027) and checks that any printed weekday matches it. You confirm the title and the date, then make a plan from it. The required items go to Sarvam-105B with the task, so the steps can cover them.
 
 **Tested live on 26 Dec 2026:**
 - Spoken: "My project report is due Friday, and I also want a 60000 rupee laptop."
@@ -101,7 +101,7 @@ Through the web API (`docs/API.md`), not yet on screen:
 - Prism sorted them as a task (0.97) and a money goal (0.97).
 - **Plan:** code rejected the model's first plan, because its first step took 15 minutes. The retry passed with 4 steps (65 minutes, all today), and "Friday" was read as 1 January 2027.
 - **Check-in:** stuck on "Write the introduction" (25 minutes) because of a blank page, Sarvam-105B suggested "Write down three key points you already know about the project, then use them to draft one sentence for the introduction" (3 minutes). Code's checks passed it first time.
-- **Task sheet:** Document AI read a made-up one-page sheet in 2.6 seconds. It found the title "Project report on renewable energy", the due date as printed ("Friday, 1 January 2027") and all three required items (confidence 0.94 to 0.97). Code read the date as 1 January 2027, and a plan from it passed code's checks first time (5 steps, 100 minutes).
+- **Task sheet:** Document AI read a made-up one-page sheet in 2.6 seconds. It found the title "Project report on renewable energy", the due date as printed ("Friday, 1 January 2027") and all three required items (confidence 0.94 to 0.97). Code read the date as 1 January 2027. With the three required items sent too, Sarvam-105B's plan was rejected twice, because its first step took 15 minutes. Token Factory's rescue passed: 5 steps (115 minutes), with one each for the introduction, the five sources, and the summary with conclusion and references.
 - **Forced rescue:** a rescue forced for the demo gave 5 steps from Token Factory, all passing code's checks. The result says it was forced. The switch can only be set on the server, never by a request.
 
 **Your notes and privacy:** We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded. Bank statements keep the stricter redaction described below.
@@ -156,7 +156,7 @@ Both are worked out by code alone, with no model. They run through the web API (
 3. The item name (for example "laptop") and short pieces of web pages returned by the Tavily price search.
 4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
 
-5. For notes: to Dictate, your recording as recorded; to Sarvam-105B and Prism, the text of your notes with UPI IDs and card, account and phone numbers removed (names are not removed); for a task plan, the task and the time code worked out is available; for a check-in, the task, the step you're stuck on and your reason.
+5. For notes: to Dictate, your recording as recorded; to Sarvam-105B and Prism, the text of your notes with UPI IDs and card, account and phone numbers removed (names are not removed); for a task plan, the task, any required items from a task sheet, and the time code worked out is available; for a check-in, the task, the step you're stuck on and your reason.
 6. To Saaras: your voice recording, only if you speak your goal or why you're stuck. To Document AI: the task sheet you upload, as it is, under the name `sheet.pdf` (or `.jpg`/`.png`), never your own file name. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
 
 **Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.

@@ -1,5 +1,5 @@
 {
-  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026 with a live Sarvam Document AI call (one page) on a made-up task sheet, then a live plan with the date the user confirmed. For building screens only: the app must call the API and never show this as live data.",
+  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026 with a live Sarvam Document AI call (one page) on a made-up task sheet, then a live plan with the date the user confirmed and the sheet's required items. For building screens only: the app must call the API and never show this as live data.",
   "tasksheet": {
     "title": "Project report on renewable energy",
     "due_date_printed": "Friday, 1 January 2027",
@@ -22,7 +22,12 @@
   },
   "plan_request": {
     "task": "Project report on renewable energy",
-    "due_date": "2027-01-01"
+    "due_date": "2027-01-01",
+    "required_items": [
+      "Introduction of one page",
+      "Summary of five sources",
+      "Conclusion and references"
+    ]
   },
   "plan": {
     "task": "Project report on renewable energy",
@@ -30,46 +35,114 @@
     "steps": [
       {
         "n": 1,
-        "text": "Open a new document and write a one-sentence summary of your goal.",
+        "text": "Open your notes and write a short outline of the three sections.",
         "minutes": 10,
         "type": "you_do_it",
         "day": "2026-12-26"
       },
       {
         "n": 2,
-        "text": "Gather 3-5 recent articles or data sources on renewable energy trends.",
-        "minutes": 20,
+        "text": "Search for five credible sources on renewable energy and note their key points.",
+        "minutes": 30,
         "type": "research",
         "day": "2026-12-26"
       },
       {
         "n": 3,
-        "text": "Outline the main sections of your report based on the sources.",
-        "minutes": 15,
+        "text": "Draft the one-page introduction based on your outline.",
+        "minutes": 20,
         "type": "you_do_it",
         "day": "2026-12-26"
       },
       {
         "n": 4,
-        "text": "Write the first draft of the introduction and one body section.",
-        "minutes": 45,
+        "text": "Write the summary of the five sources and the conclusion with references.",
+        "minutes": 35,
         "type": "you_do_it",
         "day": "2026-12-26"
       },
       {
         "n": 5,
-        "text": "Take a short break and review your draft for clarity.",
-        "minutes": 10,
-        "type": "reminder",
+        "text": "Review the whole report for clarity and completeness before submitting.",
+        "minutes": 20,
+        "type": "you_do_it",
         "day": "2026-12-26"
       }
     ],
-    "how": "model",
+    "how": "rescue",
     "fits": true,
-    "total_minutes": 100,
+    "total_minutes": 115,
     "forced": false,
-    "rejected": [],
+    "rejected": [
+      {
+        "attempt": 1,
+        "reason": "the first step takes 15 minutes; it must take 10 or less",
+        "steps": [
+          {
+            "text": "Gather your notes and outline the introduction, summary, and conclusion sections.",
+            "minutes": 15,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Search for five credible sources on renewable energy and record their key points.",
+            "minutes": 30,
+            "type": "research"
+          },
+          {
+            "text": "Draft the one-page introduction based on your outline.",
+            "minutes": 20,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Write the summary of the five sources and the conclusion with references.",
+            "minutes": 35,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Review the entire report for clarity and completeness before submitting.",
+            "minutes": 20,
+            "type": "you_do_it"
+          }
+        ]
+      },
+      {
+        "attempt": 2,
+        "reason": "the first step takes 15 minutes; it must take 10 or less",
+        "steps": [
+          {
+            "text": "Gather your notes and outline the introduction, summary, and conclusion sections.",
+            "minutes": 15,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Search for five credible sources on renewable energy and record their key points.",
+            "minutes": 30,
+            "type": "research"
+          },
+          {
+            "text": "Draft the one-page introduction based on your outline.",
+            "minutes": 20,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Write the summary of the five sources and the conclusion with references.",
+            "minutes": 35,
+            "type": "you_do_it"
+          },
+          {
+            "text": "Review the entire report for clarity and completeness before submitting.",
+            "minutes": 20,
+            "type": "you_do_it"
+          }
+        ]
+      }
+    ],
     "note": null,
+    "required_items": [
+      "Introduction of one page",
+      "Summary of five sources",
+      "Conclusion and references"
+    ],
     "due_date_source": "you",
     "confirm_due_date": false
   }

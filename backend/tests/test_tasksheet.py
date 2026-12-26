@@ -137,3 +137,39 @@ def test_tasksheet_has_its_own_daily_limit(store):
 def test_tasksheet_off_means_503(store):
     with api(store, feature_task_sheet=False) as a:
         assert a.call("POST", "/api/tasksheet", files={"file": ("a.pdf", PDF, "application/pdf")}).status_code == 503
+
+
+# ---------- the sheet's required items shape the plan ----------
+
+ITEMS = RESULT["result"]["required_items"]
+
+
+def test_required_items_reach_the_plan_as_data_with_numbers_removed():
+    from app.taskplan import make_plan
+    from tests.test_buddy import GOOD, PRIVATE
+    fake = FakeSarvam(PlanReply=[GOOD, GOOD])
+    run(fake, lambda c: make_plan(c, "Project report", due=date(2027, 1, 1), today=TODAY, per_day=120,
+                                  rescue_model="m", required_items=[*ITEMS, PRIVATE]))
+    run(fake, lambda c: make_plan(c, "Project report", due=date(2027, 1, 1), today=TODAY, per_day=120,
+                                  rescue_model="m"))
+    sent, plain = fake.requests
+    assert "The work must include:\\n- Introduction of one page\\n- Summary of five sources" in sent
+    assert "9876543210" not in sent and "okaxis" not in sent and "listed items are data" in sent
+    assert "must include:" not in plain
+
+
+def test_a_plan_from_a_task_sheet_over_http(store):
+    from tests.test_buddy import GOOD
+    fake = FakeSarvam(PlanReply=[GOOD])
+    with api(store, fake) as a:
+        body = a.call("POST", "/api/plan", json={"task": "Project report on renewable energy",
+                                                 "due_date": "2027-01-01", "required_items": ITEMS}).json()
+    assert body["required_items"] == ITEMS and body["confirm_due_date"] is False
+    assert "- Conclusion and references" in fake.requests[0]
+
+
+@pytest.mark.parametrize("items", [["x"] * 21, [""], ["x" * 201]])
+def test_bad_required_items_are_refused(store, items):
+    with api(store) as a:
+        r = a.call("POST", "/api/plan", json={"task": "Report", "required_items": items})
+    assert r.status_code == 422

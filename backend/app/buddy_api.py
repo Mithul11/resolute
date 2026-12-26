@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
@@ -27,6 +27,7 @@ from app.sarvam import SarvamError
 from app.sort import MAX_ITEMS, sort_items
 from app.taskplan import check_steps, make_plan, plan_ics, place
 from app.tasksheet import MAX_BYTES as SHEET_BYTES
+from app.tasksheet import MAX_ITEMS as SHEET_ITEMS
 from app.tasksheet import TaskSheetError, check_file, read_sheet
 
 
@@ -45,6 +46,9 @@ class PlanRequest(BaseModel):
     task: str = Field(min_length=1, max_length=200)
     due_words: str | None = Field(default=None, max_length=100)
     due_date: date | None = None  # the date the user confirmed; wins over due_words
+    # what the work must include, such as a task sheet's required_items (sent to the model as data)
+    required_items: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(
+        default_factory=list, max_length=SHEET_ITEMS)
 
 
 class CalendarStep(BaseModel):
@@ -145,8 +149,10 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
         if refused := count("plan", request, response):
             return refused
         result = await make_plan(llm, body.task, due=due, today=day, per_day=settings.plan_minutes_per_day,
-                                 rescue_model=settings.rescue_model, force_rescue=settings.force_rescue)
+                                 rescue_model=settings.rescue_model, force_rescue=settings.force_rescue,
+                                 required_items=body.required_items)
         out = result.to_dict()
+        out["required_items"] = body.required_items
         out["due_date_source"] = source if due is not None else None
         out["confirm_due_date"] = body.due_date is None  # code read it (or found none): the user confirms
         return out

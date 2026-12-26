@@ -81,10 +81,10 @@ Response:
 Request:
 
 ```json
-{"task": "project report", "due_words": "Friday", "due_date": null}
+{"task": "project report", "due_words": "Friday", "due_date": null, "required_items": []}
 ```
 
-`due_date` (YYYY-MM-DD) is the date the user confirmed, and it wins over `due_words`.
+`due_date` (YYYY-MM-DD) is the date the user confirmed, and it wins over `due_words`. `required_items` is optional: up to 20 strings of 200 characters or less, such as a task sheet's list. They go to the model as data, with phone, UPI, card and account numbers removed, and come back unchanged in the reply. Code does not check that the steps cover them.
 
 Response (the full one is in `samples/plan.json`):
 
@@ -147,7 +147,7 @@ Request (send the plan's steps as `/api/plan` returned them; `current` is the st
 ```
 
 - A value Document AI can't find is `null` (or `[]` for items). `due_date` is read by code from `due_date_printed`; it is `null` when code can't read a date from today onwards.
-- `confirm` is always true: show the title and the date for the user to confirm or edit. Then call `POST /api/plan` with `task` set to the title and `due_date` set to the date they confirmed (`samples/tasksheet.json`).
+- `confirm` is always true: show the title and the date for the user to confirm or edit. Then call `POST /api/plan` with `task` set to the title, `due_date` set to the date they confirmed, and `required_items` as returned, after any edits (`samples/tasksheet.json`).
 - `notes`: things to check, such as a printed weekday that doesn't match the date, no title, or only part of the sheet read.
 - Errors: 413 over 5 MB; 422 for another file type, over 10 pages, a job that failed, or "We couldn't read the sheet just now. Try again, or type the task." Counted against the daily limit ("task sheets"). Never offer this upload for bank statements.
 
