@@ -1,0 +1,76 @@
+{
+  "_source": "Real output of the Resolute API, recorded on 26 Dec 2026 with a live Sarvam Document AI call (one page) on a made-up task sheet, then a live plan with the date the user confirmed. For building screens only: the app must call the API and never show this as live data.",
+  "tasksheet": {
+    "title": "Project report on renewable energy",
+    "due_date_printed": "Friday, 1 January 2027",
+    "due_date": "2027-01-01",
+    "required_items": [
+      "Introduction of one page",
+      "Summary of five sources",
+      "Conclusion and references"
+    ],
+    "confidence": {
+      "title": 0.942,
+      "due_date": 0.9571,
+      "required_items": 0.9668
+    },
+    "pages": 1,
+    "status": "completed",
+    "seconds": 2.58,
+    "confirm": true,
+    "notes": []
+  },
+  "plan_request": {
+    "task": "Project report on renewable energy",
+    "due_date": "2027-01-01"
+  },
+  "plan": {
+    "task": "Project report on renewable energy",
+    "due_date": "2027-01-01",
+    "steps": [
+      {
+        "n": 1,
+        "text": "Open a new document and write a one-sentence summary of your goal.",
+        "minutes": 10,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 2,
+        "text": "Gather 3-5 recent articles or data sources on renewable energy trends.",
+        "minutes": 20,
+        "type": "research",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 3,
+        "text": "Outline the main sections of your report based on the sources.",
+        "minutes": 15,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 4,
+        "text": "Write the first draft of the introduction and one body section.",
+        "minutes": 45,
+        "type": "you_do_it",
+        "day": "2026-12-26"
+      },
+      {
+        "n": 5,
+        "text": "Take a short break and review your draft for clarity.",
+        "minutes": 10,
+        "type": "reminder",
+        "day": "2026-12-26"
+      }
+    ],
+    "how": "model",
+    "fits": true,
+    "total_minutes": 100,
+    "forced": false,
+    "rejected": [],
+    "note": null,
+    "due_date_source": "you",
+    "confirm_due_date": false
+  }
+}

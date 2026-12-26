@@ -28,8 +28,8 @@ def test_features_say_what_is_on(store):
                                      "Names you type or say are sent to Sarvam, and voice clips are sent as recorded.")
     f = body["features"]
     assert f["speak"] and f["sort"] and f["task_plan"] and f["money"]
-    assert not f["research"] and not f["voice_agent"] and not f["task_sheet"]
-    assert f["check_in"] and f["festival"] and f["nudge"]
+    assert not f["research"] and not f["voice_agent"] and not f["explainer"]
+    assert f["check_in"] and f["festival"] and f["nudge"] and f["task_sheet"]
 
 
 def test_speak_your_mind_by_voice_and_by_text(store):

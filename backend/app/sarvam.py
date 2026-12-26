@@ -108,14 +108,21 @@ class SarvamClient:
         """POST JSON, or a multipart form with files, with the same retry rules."""
         return await self._post(path, payload, files=files, data=data)
 
+    async def get(self, path: str) -> dict[str, Any]:
+        """GET with the same retry rules, such as a Document AI job's status."""
+        return await self._post(path, None, method="GET")
+
     async def _post(self, path: str, payload: dict[str, Any] | None, *,
-                    files: dict[str, Any] | None = None, data: dict[str, str] | None = None) -> dict[str, Any]:
-        """POST with the retry rules. Returns the decoded JSON body."""
+                    files: dict[str, Any] | None = None, data: dict[str, str] | None = None,
+                    method: str = "POST") -> dict[str, Any]:
+        """POST (or GET) with the retry rules. Returns the decoded JSON body."""
         attempts = len(RETRY_DELAYS_S) + 1
         last_problem = ""
         for attempt in range(attempts):
             try:
-                if files is not None:
+                if method == "GET":
+                    response = await self._http.get(path)
+                elif files is not None:
                     response = await self._http.post(path, files=files, data=data)
                 else:
                     response = await self._http.post(path, json=payload)

@@ -72,7 +72,7 @@ t4 create_reminders: verified (attempt 1)
 
 The search is retried twice (after 2 s, then 4 s), then you are asked for a price. The run never pretends: the result says plainly that there are no live prices, and the other tasks are still verified.
 
-## Get it done: speak your mind, sort, plan and check in
+## Get it done: speak your mind, sort, plan, check in and task sheets
 
 Through the web API (`docs/API.md`), not yet on screen:
 
@@ -91,19 +91,24 @@ Through the web API (`docs/API.md`), not yet on screen:
    - **Done** moves you to the next step. That is code only, with no model call.
    - **Stuck** gives one smaller step. You can say why (typed, or spoken and written down by **Saaras** for you to confirm). Sarvam-105B suggests the step, and code checks it: 5 minutes or less, shorter than the step you're stuck on, and no blaming words. A rejected step goes back once; after that, a fixed, kind step is used.
 
+5. **Task sheet** (`POST /api/tasksheet`).
+   - Upload an assignment sheet (PDF, JPEG or PNG; at most 5 MB and 10 pages). Sarvam **Document AI** fills three fields: the title, the due date exactly as printed, and the items the work must include. A value it can't find stays empty.
+   - Code reads the printed date (including day-first dates such as 01/01/2027) and checks that any printed weekday matches it. You confirm the title and the date, then make a plan from it.
+
 **Tested live on 26 Dec 2026:**
 - Spoken: "My project report is due Friday, and I also want a 60000 rupee laptop."
 - Dictate gave two items: "project report" (due "Friday") and "60000 rupee laptop".
 - Prism sorted them as a task (0.97) and a money goal (0.97).
 - **Plan:** code rejected the model's first plan, because its first step took 15 minutes. The retry passed with 4 steps (65 minutes, all today), and "Friday" was read as 1 January 2027.
 - **Check-in:** stuck on "Write the introduction" (25 minutes) because of a blank page, Sarvam-105B suggested "Write down three key points you already know about the project, then use them to draft one sentence for the introduction" (3 minutes). Code's checks passed it first time.
+- **Task sheet:** Document AI read a made-up one-page sheet in 2.6 seconds. It found the title "Project report on renewable energy", the due date as printed ("Friday, 1 January 2027") and all three required items (confidence 0.94 to 0.97). Code read the date as 1 January 2027, and a plan from it passed code's checks first time (5 steps, 100 minutes).
 - **Forced rescue:** a rescue forced for the demo gave 5 steps from Token Factory, all passing code's checks. The result says it was forced. The switch can only be set on the server, never by a request.
 
 **Your notes and privacy:** We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded. Bank statements keep the stricter redaction described below.
 
 ## Festivals and spending nudges
 
-Both are worked out by code alone, with no model.
+Both are worked out by code alone, with no model. They run through the web API (`docs/API.md`) and are not yet on screen.
 
 - **Festival alert** (`POST /api/festivals/alerts`).
   - You choose which festivals matter to you; none is assumed.
@@ -134,6 +139,7 @@ Both are worked out by code alone, with no model.
 - **Dictate** (`POST /v2/dictate` with `output_rules`): turns one recording of what's on your mind into a list of items.
 - **Prism** (Decisions API, `sarvam-prism`): gives the probability that each item is a task, a money goal or a thought.
 - **Token Factory** (`deepseekv4.1-flash-1214`, `reasoning_effort: "none"`): rescues a task plan after Sarvam-105B's plan is rejected twice.
+- **Document AI** (`/doc-ai/v1/job/extract`, then the job's status and results): reads a task sheet into a fixed schema of title, due date as printed and required items. Bank statements are never sent to it.
 
 ## Why it can be trusted
 
@@ -151,7 +157,7 @@ Both are worked out by code alone, with no model.
 4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
 
 5. For notes: to Dictate, your recording as recorded; to Sarvam-105B and Prism, the text of your notes with UPI IDs and card, account and phone numbers removed (names are not removed); for a task plan, the task and the time code worked out is available; for a check-in, the task, the step you're stuck on and your reason.
-6. To Saaras: your voice recording, only if you speak your goal or why you're stuck. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
+6. To Saaras: your voice recording, only if you speak your goal or why you're stuck. To Document AI: the task sheet you upload, as it is, under the name `sheet.pdf` (or `.jpg`/`.png`), never your own file name. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
 
 **Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.
 
@@ -271,13 +277,14 @@ resolute/                      the project (git repository)
     │   ├── api.py             web API: runs, live events, replies, files, saved run
     │   ├── views.py           what the API shows of a run (never a transaction)
     │   ├── limits.py          daily limits per visitor, per network and for the whole app
-    │   ├── buddy_api.py       web API for features, speak your mind, sort, task plan and check-in
+    │   ├── buddy_api.py       web API for features, speak your mind, sort, task plan, check-in, task sheet
     │   ├── features.py        which features are on; anything not built yet is off
     │   ├── mind.py            speak your mind: Dictate or typed text becomes a checked list
     │   ├── sort.py            Prism sorts each item; code accepts it at 0.80 or more
     │   ├── duedate.py         reads a due date from your words
     │   ├── taskplan.py        3 to 5 checked steps, rescue, template and calendar file
     │   ├── checkin.py         done gives the next step; stuck gives a checked step of 5 minutes or less
+    │   ├── tasksheet.py       Document AI reads a task sheet; code reads the printed date
     │   ├── festivals.py       festival alert: dates from official lists, compared with your usual month
     │   ├── nudge.py           a category 30% or more above your usual month: the fact and one option
     │   ├── alerts_api.py      web API for festivals and nudges (code only)

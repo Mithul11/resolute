@@ -2,6 +2,7 @@
 
 Understood: an ISO date; today / tomorrow / day after tomorrow; a weekday ("Friday",
 "next Friday"); "in 3 days" / "in 2 weeks"; "1 January 2027", "Jan 1", "1st Jan";
+a numeric date, day first as printed in India ("01/01/2027", "1-1-2027", "01.01.2027");
 and the Hindi and Tamil words for today, tomorrow, the day after and the weekdays.
 Anything else, or a date in the past, gives None and the user picks the date.
 """
@@ -26,6 +27,7 @@ RELATIVE = (  # longest first, so "day after tomorrow" wins over "tomorrow"
     ("tomorrow", 1), ("कल", 1), ("நாளை", 1), ("today", 0), ("tonight", 0), ("आज", 0), ("இன்று", 0),
 )
 ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+DMY = re.compile(r"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b")  # day first, as in India
 IN_N = re.compile(r"\bin\s+(\d{1,3})\s+(day|days|week|weeks)\b")
 DAY_MONTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)\.?(?:,?\s+(\d{4}))?\b")
 MONTH_DAY = re.compile(r"\b([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b")
@@ -51,6 +53,11 @@ def _calendar_date(text: str, today: date) -> date | None:
     if m := ISO.search(text):
         try:
             return date(int(m[1]), int(m[2]), int(m[3]))
+        except ValueError:
+            return None
+    if m := DMY.search(text):
+        try:
+            return date(int(m[3]), int(m[2]), int(m[1]))
         except ValueError:
             return None
     for m in DAY_MONTH.finditer(text):

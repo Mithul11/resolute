@@ -22,7 +22,7 @@ Real responses for every route below are in `frontend/src/samples/` (recorded on
 
 The Home screen shows `notes_privacy` as it is, next to the microphone and the text box.
 
-Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today only `speak`, `sort`, `task_plan`, `check_in`, `festival`, `nudge` and `money` can be true.
+Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today `research`, `voice_agent` and `explainer` are always false.
 
 ## Speak your mind
 
@@ -134,6 +134,22 @@ Request (send the plan's steps as `/api/plan` returned them; `current` is the st
 - `current` past the last step gets 400.
 
 `POST /api/checkin/hear` with form field `audio` (WAV or M4A, 28 s or less) → `{"heard": "...", "language": "hi-IN", "confirm": true}`. Saaras writes down why they are stuck. Show it in an editable box; the user confirms it, then send it as `reason`. A failed hearing gets 422 "Try again, or type it." Counted with check-ins. The recording is not kept.
+
+## Task sheet
+
+`POST /api/tasksheet`, multipart field `file`: a PDF, JPEG or PNG, at most 5 MB and 10 pages. Code checks the type, size and page count before anything is sent or counted. Sarvam Document AI reads it, which takes a few seconds. The file is not kept, and your file name is never sent.
+
+```json
+{"title": "Project report on renewable energy", "due_date_printed": "Friday, 1 January 2027",
+ "due_date": "2027-01-01", "required_items": ["Introduction of one page", "Summary of five sources",
+ "Conclusion and references"], "confidence": {"title": 0.942, "due_date": 0.9571, "required_items": 0.9668},
+ "pages": 1, "status": "completed", "seconds": 2.58, "confirm": true, "notes": []}
+```
+
+- A value Document AI can't find is `null` (or `[]` for items). `due_date` is read by code from `due_date_printed`; it is `null` when code can't read a date from today onwards.
+- `confirm` is always true: show the title and the date for the user to confirm or edit. Then call `POST /api/plan` with `task` set to the title and `due_date` set to the date they confirmed (`samples/tasksheet.json`).
+- `notes`: things to check, such as a printed weekday that doesn't match the date, no title, or only part of the sheet read.
+- Errors: 413 over 5 MB; 422 for another file type, over 10 pages, a job that failed, or "We couldn't read the sheet just now. Try again, or type the task." Counted against the daily limit ("task sheets"). Never offer this upload for bank statements.
 
 ## Festival alert
 

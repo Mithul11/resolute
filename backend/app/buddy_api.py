@@ -1,4 +1,4 @@
-"""The "get it done" buddy over HTTP: features, speak your mind, sort, task plan and check-in.
+"""The "get it done" buddy over HTTP: features, speak your mind, sort, task plan, check-in and task sheet.
 
 Each call that reaches Sarvam is counted against the daily limits (the same numbers
 as money goals, counted separately per feature). Nothing here is stored: the
@@ -26,6 +26,8 @@ from app.saaras import MAX_BYTES, VoiceError, transcribe
 from app.sarvam import SarvamError
 from app.sort import MAX_ITEMS, sort_items
 from app.taskplan import check_steps, make_plan, plan_ics, place
+from app.tasksheet import MAX_BYTES as SHEET_BYTES
+from app.tasksheet import TaskSheetError, check_file, read_sheet
 
 
 class SortItem(BaseModel):
@@ -79,7 +81,7 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
     counts = {scope: Limits(engine, visitor=settings.visitor_daily_limit, network=settings.network_daily_limit,
                             app=settings.app_daily_limit, now=clock, scope=scope, what=what)
               for scope, what in (("speak", "recordings or notes"), ("sort", "sorts"), ("plan", "plans"),
-                                       ("checkin", "check-ins"))}
+                                       ("checkin", "check-ins"), ("tasksheet", "task sheets"))}
     router = APIRouter()
 
     def today() -> date:
@@ -196,5 +198,22 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
         finally:
             del data  # the recording is not kept
         return {"heard": heard.text[:MAX_REASON], "language": heard.language_code, "confirm": True}
+
+    @router.post("/api/tasksheet")
+    async def tasksheet(request: Request, response: Response, file: UploadFile = File(...)):
+        """Document AI reads the sheet; code reads the date; the person confirms, then plans."""
+        require("task_sheet")
+        data = await file.read(SHEET_BYTES + 1)
+        try:
+            check_file(data)  # type, size and pages, before anything is counted or sent
+            if refused := count("tasksheet", request, response):
+                return refused
+            result = await read_sheet(llm, data, today())
+        except TaskSheetError as exc:
+            status = 413 if "over 5 MB" in str(exc) else 422
+            raise HTTPException(status, str(exc)) from None
+        finally:
+            del data  # the file is not kept
+        return result.to_dict()
 
     return router
