@@ -2,7 +2,7 @@
 
 Resolute takes a money goal in your own words, such as "I want a ₹60,000 laptop", plus your bank statement, and turns it into a plan in which every number is worked out and checked by code.
 
-> **Status:** Resolute runs today from the command line and through a web API with live progress events. You can speak your goal in 10 Indian languages or English, and hear the result read back. Through the API you can also say what's on your mind, have it sorted into tasks and money goals, and get a small-steps plan for a task. The web screens, live link and demo video are coming soon.
+> **Status:** Resolute runs today as a web app with three screens (Home, Plan and Money), and from the command line. You can speak your goal in 10 Indian languages or English, and hear the result read back. In the web app you can also say what's on your mind, have it sorted into tasks and money goals, and get a small-steps plan for a task. The live link and demo video are coming soon.
 
 ## The problem
 

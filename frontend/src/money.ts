@@ -83,10 +83,13 @@ export type Reply = { approve: boolean } | { price: string };
 
 export const moneyApi = {
   sample: () => call<Preview>("/api/sample"),
-  start: (goal: string, cuts: Record<string, number>, unused: string[]) =>
+  statement: (file: File) => call<Preview>("/api/statements", form({ file }, file.name)),
+  // No file means the sample statement.
+  start: (goal: string, cuts: Record<string, number>, unused: string[], file: File | null) =>
     call<{ id: string }>("/api/goals", form({
-      goal, cuts: JSON.stringify(cuts), unused: unused.join(","), use_sample: "true",
-    })),
+      goal, cuts: JSON.stringify(cuts), unused: unused.join(","),
+      ...(file ? { file } : { use_sample: "true" }),
+    }, file?.name)),
   reply: (id: string, answer: Reply) => call<{ ok: true }>(`/api/goals/${id}/reply`, json(answer)),
   savedRun: () => call<SavedRun>("/api/saved-run"),
 };

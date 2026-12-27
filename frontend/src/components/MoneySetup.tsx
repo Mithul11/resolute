@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError } from "../api";
 import { inr, moneyApi, type Preview } from "../money";
 
@@ -10,12 +10,15 @@ export function MoneySetup(props: {
 }) {
   const [goal, setGoal] = useState(props.goal);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // The visitor's own file stays in this tab and is sent again with the goal; null means the sample.
+  const [file, setFile] = useState<File | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const [cuts, setCuts] = useState<Record<string, number>>({});
   const [unused, setUnused] = useState<string[]>([]);
-  const [busy, setBusy] = useState<"statement" | "start" | null>(null);
+  const [busy, setBusy] = useState<"sample" | "file" | "start" | null>(null);
   const [error, setError] = useState<{ text: string; limit: boolean } | null>(null);
 
-  async function attempt(what: "statement" | "start", work: () => Promise<void>) {
+  async function attempt(what: "sample" | "file" | "start", work: () => Promise<void>) {
     setBusy(what);
     setError(null);
     try {
@@ -27,16 +30,17 @@ export function MoneySetup(props: {
     }
   }
 
-  const useSample = () => attempt("statement", async () => {
-    const next = await moneyApi.sample();
-    setPreview(next);
+  const read = (own: File | null) => attempt(own ? "file" : "sample", async () => {
+    setPreview(null); // never leave another statement's totals beside a file that failed
+    setPreview(await (own ? moneyApi.statement(own) : moneyApi.sample()));
+    setFile(own);
     setCuts({});
     setUnused([]);
   });
 
   const start = () => attempt("start", async () => {
     const chosen = Object.fromEntries(Object.entries(cuts).filter(([, amount]) => amount > 0));
-    props.onStarted((await moneyApi.start(goal.trim(), chosen, unused)).id);
+    props.onStarted((await moneyApi.start(goal.trim(), chosen, unused, file)).id);
   });
 
   return (
@@ -56,13 +60,27 @@ export function MoneySetup(props: {
           sent to a language model.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" onClick={() => void useSample()} disabled={busy !== null}
+          <button type="button" onClick={() => void read(null)} disabled={busy !== null}
             className="min-h-11 rounded-full border-2 border-text px-5 font-heading text-lg font-bold disabled:opacity-50">
-            {busy === "statement" ? "Reading the statement…" : "Use the sample statement"}
+            {busy === "sample" ? "Reading the statement…" : "Use the sample statement"}
           </button>
+          <input ref={picker} id="statement" type="file" accept=".csv,text/csv" disabled={busy !== null} className="peer sr-only"
+            onChange={(e) => {
+              const own = e.target.files?.[0];
+              if (own) void read(own).finally(() => { if (picker.current) picker.current.value = ""; });
+            }} />
+          <label htmlFor="statement"
+            className="cursor-pointer rounded-md underline decoration-highlight decoration-2 underline-offset-4 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-highlight">
+            {busy === "file" ? "Reading your statement…" : "Use my own (CSV)"}
+          </label>
         </div>
+        <p className="mt-2 text-sm text-text-secondary">
+          Your own file needs the columns date, description, debit and credit. Up to 2 MB.
+        </p>
         {preview && (
-          <p className="mt-3 text-sm text-highlight">This is a made-up statement, not a real person's.</p>
+          <p className="mt-3 break-words text-sm text-highlight">
+            {file ? `Your statement: ${file.name}` : "This is a made-up statement, not a real person's."}
+          </p>
         )}
 
         {preview && (
