@@ -12,6 +12,7 @@ export function Home(props: {
   onLanguage: (code: string) => void;
   onRun: (run: Run) => void;
   onTrySample: () => void;
+  onMoney: () => void;
 }) {
   const on = (name: string) => props.features?.features[name] === true;
   const [mic, setMic] = useState<Mic>("idle");
@@ -137,7 +138,7 @@ export function Home(props: {
           )}
         </div>
 
-        <p className="mt-[clamp(0.5rem,2.5dvh,1.5rem)] max-w-xl text-[clamp(1rem,0.9rem+0.4vw,1.125rem)] text-text-secondary">
+        <p className="mt-[clamp(0.5rem,2.5dvh,1.5rem)] max-w-xl [@media(max-height:590px)]:hidden text-[clamp(1rem,0.9rem+0.4vw,1.125rem)] text-text-secondary">
           Say it all at once. Resolute makes a list, then a plan that starts with ten minutes.
         </p>
 
@@ -197,6 +198,11 @@ export function Home(props: {
               </label>
             </>
           )}
+          {on("money") && (
+            <button type="button" onClick={props.onMoney} className="underline decoration-highlight decoration-2 underline-offset-4">
+              Save for something
+            </button>
+          )}
           <button type="button" onClick={props.onTrySample} className="underline decoration-2 underline-offset-4">
             Try with sample data
           </button>
@@ -204,8 +210,8 @@ export function Home(props: {
 
         {props.features && (
           <p className="mt-[clamp(0.5rem,3dvh,2.5rem)] max-w-2xl border-t border-card-border pt-[clamp(0.5rem,1.5dvh,1rem)] text-xs leading-snug text-text-secondary sm:text-sm">
-            {props.features.notes_privacy} Task sheets are sent to Sarvam as uploaded; bank statements are never
-            uploaded here.
+            {props.features.notes_privacy} Task sheets are sent to Sarvam as uploaded, so
+            never add a bank statement there.
           </p>
         )}
       </main>

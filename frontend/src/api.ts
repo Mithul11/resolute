@@ -68,7 +68,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await reach(path, init);
@@ -86,13 +86,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const json = (data: unknown): RequestInit => ({
+export const json = (data: unknown): RequestInit => ({
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(data),
 });
 
-const form = (fields: Record<string, string | Blob>, filename?: string): RequestInit => {
+export const form = (fields: Record<string, string | Blob>, filename?: string): RequestInit => {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) {
     if (value instanceof Blob) data.append(key, value, filename ?? key);
@@ -100,6 +100,25 @@ const form = (fields: Record<string, string | Blob>, filename?: string): Request
   }
   return { method: "POST", body: data };
 };
+
+// A file rather than JSON; `failed` is shown if the server gave no reason.
+async function file(path: string, init: RequestInit | undefined, failed: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await reach(path, init);
+  } catch (e) {
+    throw new ApiError((e as Error).message, 0);
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(body?.error ?? `${failed} (${response.status}).`, response.status);
+  }
+  return response.blob();
+}
+
+// The run's saved summary, read aloud. Only the run's id is sent.
+export const audioOf = (runId: string) =>
+  file(`/api/goals/${runId}/listen`, undefined, "The audio couldn't be made");
 
 export const api = {
   features: () => call<Features>("/api/features"),
@@ -116,18 +135,6 @@ export const api = {
     })),
   hear: (wav: Blob) =>
     call<{ heard: string; language: string | null }>("/api/checkin/hear", form({ audio: wav }, "stuck.wav")),
-  // The calendar file comes back as text/calendar, not JSON.
-  calendar: async (task: string, steps: PlanStep[], due: string | null): Promise<Blob> => {
-    let response: Response;
-    try {
-      response = await reach("/api/plan/calendar", json({ task, steps, due_date: due }));
-    } catch (e) {
-      throw new ApiError((e as Error).message, 0);
-    }
-    if (!response.ok) {
-      const body = await response.json().catch(() => null);
-      throw new ApiError(body?.error ?? `The calendar file couldn't be made (${response.status}).`, response.status);
-    }
-    return response.blob();
-  },
+  calendar: (task: string, steps: PlanStep[], due: string | null) =>
+    file("/api/plan/calendar", json({ task, steps, due_date: due }), "The calendar file couldn't be made"),
 };

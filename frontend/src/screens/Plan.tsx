@@ -15,6 +15,7 @@ interface Target { key: string; label: string; request: PlanRequest }
 
 export function Plan(props: {
   run: Run; features: Features | null; sample: boolean; onBack: () => void; onUse: (product: string) => void;
+  onMoney: (goal: string) => void;
 }) {
   const { run } = props;
   const sorted = new Map(run.sort?.items.map((s) => [s.id, s]) ?? []);
@@ -42,6 +43,7 @@ export function Plan(props: {
       key: "sheet", label: title.trim(),
       request: { task: title.trim(), due_date: due || null, required_items: run.sheet.required_items } }] : []),
   ];
+  const moneyGoals = on("money") ? rows.filter((r) => r.kind === "money_goal").map((r) => r.text.trim()) : [];
   const [target, setTarget] = useState<Target | null>(null);
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [approved, setApproved] = useState(false);
@@ -73,6 +75,7 @@ export function Plan(props: {
   function confirm() {
     setConfirmed(true);
     if (targets.length === 1) void makePlan(targets[0]);
+    else if (targets.length === 0 && moneyGoals.length === 1) props.onMoney(moneyGoals[0]);
   }
 
   async function downloadCalendar() {
@@ -173,13 +176,13 @@ export function Plan(props: {
 
         {confirmed && (
           <p className="text-text-secondary">
-            <span className="text-verified" aria-hidden="true">✓ </span>Your list is confirmed.{" "}
+            <span className="text-verified" aria-hidden="true">✓ </span>{run.mind ? "Your list is confirmed." : "Your task sheet is confirmed."}{" "}
             <button type="button" onClick={() => { setConfirmed(false); setPlan(null); setTarget(null); }}
               className="underline underline-offset-4">Change it</button>
           </p>
         )}
 
-        {confirmed && targets.length === 0 && (
+        {confirmed && targets.length === 0 && moneyGoals.length === 0 && (
           <p className="rounded-xl bg-card p-4">
             {on("task_plan") ? "There's no task here to plan. Go back and say or type one." : "Planning is turned off right now."}
           </p>
@@ -224,6 +227,20 @@ export function Plan(props: {
           <p role="status" className="rounded-2xl border-2 border-verified bg-card p-5 text-xl">
             <span className="text-verified" aria-hidden="true">✓ </span>Every step is done. Well done.
           </p>
+        )}
+
+        {confirmed && moneyGoals.length > 0 && (
+          <section aria-labelledby="money-title">
+            <h2 id="money-title" className="text-2xl font-bold">And your money goal</h2>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {moneyGoals.map((text) => (
+                <button key={text} type="button" onClick={() => props.onMoney(text)}
+                  className="min-h-11 rounded-full border-2 border-text px-4 text-left font-bold">
+                  Plan how to pay for: {text}
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
         {error && (

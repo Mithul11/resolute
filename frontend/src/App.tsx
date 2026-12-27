@@ -3,19 +3,26 @@ import { api, type Features } from "./api";
 import { SampleBanner } from "./components/SampleBanner";
 import { type Run, sampleRun } from "./run";
 import { Home } from "./screens/Home";
+import { Money } from "./screens/Money";
 import { Plan } from "./screens/Plan";
 import homeSample from "./samples/home.json";
 import { useWaking } from "./waking";
 
-type Screen = "home" | "plan";
+type Screen = "home" | "plan" | "money";
 
 function screenFromHash(): Screen {
-  return window.location.hash === "#/plan" ? "plan" : "home";
+  const name = window.location.hash.split("/")[1];
+  return name === "plan" || name === "money" ? name : "home";
 }
+
+// The money run's id is in the address (#/money/<id>), so a reload comes back to it.
+const runFromHash = () => /^#\/money\/([0-9a-f-]{36})$/.exec(window.location.hash)?.[1] ?? null;
 
 export function App() {
   const waking = useWaking();
   const [screen, setScreen] = useState<Screen>(screenFromHash);
+  const [runId, setRunId] = useState<string | null>(runFromHash);
+  const [goal, setGoal] = useState("");
   const [features, setFeatures] = useState<Features | null>(null);
   const [featuresError, setFeaturesError] = useState<string | null>(null);
   const [sample, setSample] = useState(false);
@@ -26,7 +33,7 @@ export function App() {
     api.features().then(setFeatures, (e: Error) => setFeaturesError(e.message));
   }, []);
   useEffect(() => {
-    const onHash = () => setScreen(screenFromHash());
+    const onHash = () => { setScreen(screenFromHash()); setRunId(runFromHash()); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -37,14 +44,20 @@ export function App() {
     if (screen === "plan" && !hasRun) history.replaceState(null, "", "#/");
   }, [screen, hasRun]);
 
-  // Sample mode belongs to the Plan screen. Back at Home, the next run is the user's own.
+  // Sample mode belongs to the Plan screen. Anywhere else, the next run is the user's own.
   useEffect(() => {
-    if (screen === "home" && sample) { setSample(false); setRun({ used: [] }); }
+    if (screen !== "plan" && sample) { setSample(false); setRun({ used: [] }); }
   }, [screen, sample]);
 
   const go = (to: Screen) => {
     window.location.hash = to === "home" ? "#/" : `#/${to}`;
     setScreen(to);
+    window.scrollTo(0, 0);
+  };
+  const openMoney = (text: string) => { setGoal(text); setRunId(null); go("money"); };
+  const showRun = (id: string) => {
+    window.location.hash = `#/money/${id}`;
+    setRunId(id);
     window.scrollTo(0, 0);
   };
   // Sample mode still uses the live flags when they loaded; otherwise those recorded with the sample.
@@ -70,9 +83,13 @@ export function App() {
       {sample && <SampleBanner onLeave={() => { setSample(false); setRun({ used: [] }); go("home"); }} />}
       {screen === "plan" && hasRun ? (
         <Plan run={run} features={shown} sample={sample} onBack={() => go("home")}
+          onMoney={openMoney}
           onUse={(product) => setRun((r) => (r.used.includes(product) ? r : { ...r, used: [...r.used, product] }))} />
+      ) : screen === "money" ? (
+        <Money goal={goal} runId={runId} onRun={showRun} onAgain={openMoney} onBack={() => go("home")} />
       ) : (
         <Home
+          onMoney={() => openMoney("")}
           features={shown}
           featuresError={sample ? null : featuresError}
           language={language}
