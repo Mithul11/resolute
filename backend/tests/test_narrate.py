@@ -187,3 +187,13 @@ def test_rankings_are_still_rejected(text):
 def test_typed_digits_stay_rejected_even_in_a_harmless_phrase():
     filled, problem = fill("You reach it in at most 12 months.", FUTURES_VALUES)
     assert filled is None and "number" in problem
+
+
+@pytest.mark.parametrize("text", [
+    "The user earns {monthly_income} a month.",
+    "They keep {monthly_surplus} each month.",
+    "You earn {monthly_income}, and it fits within their surplus.",
+])
+def test_a_summary_must_speak_to_the_person(text):
+    done, reason = fill(text, {"monthly_income": "₹1", "monthly_surplus": "₹1"})
+    assert done is None and "you" in reason

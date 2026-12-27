@@ -56,6 +56,9 @@ def months_text(months: int | None) -> str:
     return "1 month" if months == 1 else f"{months} months"
 
 
+NOT_YOU = re.compile(r"\b(the user|users?'s?|they|their|them|he|she|his|her)\b", re.IGNORECASE)
+
+
 def fill(text: str, values: dict[str, str]) -> tuple[str | None, str | None]:
     """(filled text, None) or (None, reason it was rejected)."""
     if not text.strip():
@@ -69,6 +72,8 @@ def fill(text: str, values: dict[str, str]) -> tuple[str | None, str | None]:
         return None, "the summary typed a number itself instead of using a placeholder"
     if "{" in rest or "}" in rest:
         return None, "the summary had a broken placeholder"
+    if NOT_YOU.search(rest):
+        return None, 'the summary talked about "the user" or "they"; speak to the person as "you"'
     for sentence in SENTENCE.findall(text):
         used = PLACEHOLDER.findall(sentence)
         if "top_expenses" in used and any(n in used for n in NAMES):

@@ -113,3 +113,23 @@ def test_the_example_placeholder_url_is_named_clearly(raw):
     with pytest.raises(ValueError, match="example value") as err:
         database_urls(raw)
     assert "s3cret-pw" not in str(err.value) and "myproject" not in str(err.value)
+
+
+def test_runs_at_the_same_time_never_lose_each_others_rows_in_memory():
+    """Graph nodes write from several threads. One shared connection let one run undo another's save."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = Store.in_memory()
+
+    def one_run(n: int) -> None:
+        gid = store.create_goal(store.create_session(), f"goal {n}")
+        store.save_tasks(gid, [{"id": "t1", "title": "t", "tool": "x", "args": {}, "depends_on": [],
+                                "done_when": "d"}])
+        for number in range(1, 6):
+            store.start_attempt(gid, "t1", number)
+            store.save_evidence(gid, "t1", number, [{"name": "c", "passed": True, "detail": "ok"}])
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(one_run, range(40)))
+    assert len(store.rows("goals")) == 40 and len(store.rows("evidence")) == 200
+    store.close()

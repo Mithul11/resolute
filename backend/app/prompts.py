@@ -78,6 +78,7 @@ def summary_messages(values: dict[str, str], language: str) -> list[dict[str, st
     return [
         {"role": "system", "content": (
             f"Write a short summary (3 to 5 sentences) for the user in the language {language}. "
+            "Speak to them directly as \"you\", never \"the user\" or \"they\". "
             "Say what they earn, spend and keep each month, then compare the three futures: change "
             "nothing, cut spending, and buy now on EMI. "
             "Never type a number or a digit. Write placeholders in curly braces instead, and code "

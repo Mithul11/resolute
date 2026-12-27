@@ -24,7 +24,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import QueuePool
 
 UNFINISHED = ("running", "awaiting_approval")
 SCHEMES = ("postgresql+psycopg://", "postgresql://", "postgres://")
@@ -162,7 +162,9 @@ class Store:
         try:
             if url.startswith("sqlite"):
                 memory = url in ("sqlite://", "sqlite:///:memory:")
-                extra = {"poolclass": StaticPool} if memory else {}
+                # One connection holds the whole in-memory database. Threads take turns with it:
+                # sharing it at the same time let one run's rollback undo another run's save.
+                extra = {"poolclass": QueuePool, "pool_size": 1, "max_overflow": 0} if memory else {}
                 engine = create_engine(url, connect_args={"check_same_thread": False}, **extra)
             else:
                 engine = create_engine(url, pool_pre_ping=True, pool_recycle=300, pool_size=5,
