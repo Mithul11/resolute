@@ -48,6 +48,7 @@ The [`Dockerfile`](Dockerfile) builds the frontend, and FastAPI serves it with t
 | `DATABASE_URL` | Postgres, so runs survive a restart. Use a direct connection, not a pooled one |
 | `SESSION_SECRET` | a long random text, used to hash network addresses for the daily limits |
 | `TRUST_PROXY` | `true` behind Render, so the limits count visitors and not the proxy |
+| `ORIGIN_SECRET` | a long random text, with the same value on Vercel, which adds it to every API request. Without it, everyone who comes through Vercel counts as one network |
 
 ## Break a tool
 

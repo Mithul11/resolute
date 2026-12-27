@@ -73,6 +73,29 @@ def test_without_cloudflare_only_the_last_forwarded_address_counts(store):
                         {"x-forwarded-for": "2.2.2.2, 203.0.113.1"}) == [201, 429]
 
 
+def test_vercels_forwarded_address_counts_only_with_the_shared_secret(store):
+    """Render sees Vercel's own address, so the visitor's comes from X-Forwarded-For."""
+    def via(visitor, secret):
+        return {"cf-connecting-ip": "198.51.100.9", "x-forwarded-for": f"{visitor}, 198.51.100.9",
+                "x-origin-secret": secret}
+    with client(store, network_daily_limit=1, trust_proxy=True, origin_secret="ORIGIN") as c:
+        assert statuses(c, via("203.0.113.1", "ORIGIN"), via("203.0.113.1", "ORIGIN"),
+                        via("203.0.113.2", "ORIGIN")) == [201, 429, 201]
+        # without the right secret the claimed address is ignored: both count as 198.51.100.9
+        assert statuses(c, via("203.0.113.3", "wrong"), via("203.0.113.4", "$ORIGIN_SECRET")) == [201, 429]
+
+
+def test_no_secret_set_means_no_secret_is_accepted(store):
+    with client(store, network_daily_limit=1, trust_proxy=True) as c:
+        assert statuses(c, {"cf-connecting-ip": "198.51.100.9", "x-forwarded-for": "1.1.1.1", "x-origin-secret": ""},
+                        {"cf-connecting-ip": "198.51.100.9", "x-forwarded-for": "2.2.2.2"}) == [201, 429]
+
+
+def test_no_api_reply_may_be_cached(store):
+    with client(store) as c:
+        assert c.get("/api/features").headers["cache-control"] == "no-store"
+
+
 def test_proxy_headers_are_ignored_unless_trusted(store):
     with client(store, network_daily_limit=1) as c:
         assert statuses(c, {"cf-connecting-ip": "203.0.113.1"}, {"cf-connecting-ip": "203.0.113.2"}) == [201, 429]

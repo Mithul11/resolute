@@ -37,6 +37,7 @@ class Settings(BaseModel):
     tavily_api_key: SecretStr = SecretStr("")
     database_url: str = ""
     session_secret: SecretStr = SecretStr("")
+    origin_secret: SecretStr = SecretStr("")  # also set on Vercel, which sends it; see app/web.py
 
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_model: str = "sarvam-105b"

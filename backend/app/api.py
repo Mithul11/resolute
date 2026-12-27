@@ -160,7 +160,7 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
         response = await call_next(request)
         response.headers["Referrer-Policy"] = "no-referrer"  # the goal id must not leak to price links
         response.headers["X-Content-Type-Options"] = "nosniff"
-        if request.url.path.startswith("/api/goals"):
+        if request.url.path.startswith("/api/"):  # no proxy may keep one visitor's reply for another
             response.headers["Cache-Control"] = "no-store"
         elif response.status_code == 200 and (cache := cache_control(request.url.path)):
             response.headers["Cache-Control"] = cache
@@ -176,7 +176,7 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
         return vid
 
     def address(request: Request) -> str:
-        return client_address(request, settings.trust_proxy)
+        return client_address(request, settings.trust_proxy, settings.origin_secret.get_secret_value())
 
     def goal_or_404(gid: str) -> dict:
         goal = store.goal(gid) if len(gid) == 36 else None
