@@ -46,10 +46,10 @@ class Settings(BaseModel):
 
     # web app limits (each a daily count, India time); see app/limits.py
     visitor_daily_limit: int = Field(default=5, ge=0)
-    network_daily_limit: int = Field(default=15, ge=0)
+    network_daily_limit: int = Field(default=60, ge=0)  # judges may share one network
     app_daily_limit: int = Field(default=150, ge=0)
     max_parallel_runs: int = Field(default=3, ge=1)
-    trust_proxy: bool = False  # True behind a host's proxy: read the visitor's address from X-Forwarded-For
+    trust_proxy: bool = False  # True behind a host's proxy: see client_address in app/web.py
 
     # feature flags (see app/features.py); a feature that isn't built yet stays off
     feature_speak: bool = True

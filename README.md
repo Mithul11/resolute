@@ -38,6 +38,17 @@ Every number below was produced by our code from [`samples/statement.csv`](sampl
 
 The same run also searched the web for current laptop prices from ₹30,000 to ₹72,000 (half the budget to 20% over it). Each price is labelled within or over budget and linked to the page it came from. Many prices come from articles, such as "best laptops under ₹60,000" lists, rather than shop pages. Code labels each of those "price listed in an article, confirm with the shop" and never calls them live prices. In this run all 8 prices shown came from articles. It then made a calendar file of 7 monthly ₹9,000 saving reminders, which is saved only after you say yes.
 
+## Host it
+
+The [`Dockerfile`](Dockerfile) builds the frontend, and FastAPI serves it with the API on one address. The host sets these variables; nothing secret goes into the image:
+
+| Variable | |
+|---|---|
+| `SARVAM_API_KEY`, `TAVILY_API_KEY` | needed to start |
+| `DATABASE_URL` | Postgres, so runs survive a restart. Use a direct connection, not a pooled one |
+| `SESSION_SECRET` | a long random text, used to hash network addresses for the daily limits |
+| `TRUST_PROXY` | `true` behind Render, so the limits count visitors and not the proxy |
+
 ## Break a tool
 
 Add `--break-search` and the price search is sent to an address that can't be reached, so you can watch the run recover:

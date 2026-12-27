@@ -40,6 +40,7 @@ from app.statement import StatementError, read_statement
 from app.tools import Choices
 from app.verify import count_data_rows
 from app.views import run_view
+from app.web import cache_control, client_address, serve_frontend
 
 log = logging.getLogger("resolute.api")
 
@@ -123,7 +124,8 @@ async def _read_upload(file: UploadFile) -> bytes:
 
 def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search: Any,
                sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-               now: Callable[[], datetime] | None = None, resume: bool = True) -> FastAPI:
+               now: Callable[[], datetime] | None = None, resume: bool = True,
+               web: Path | None = None) -> FastAPI:
     runs = Runs(store, settings.max_parallel_runs)
     limits = Limits(store.engine, visitor=settings.visitor_daily_limit,
                     network=settings.network_daily_limit, app=settings.app_daily_limit,
@@ -160,6 +162,8 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith("/api/goals"):
             response.headers["Cache-Control"] = "no-store"
+        elif response.status_code == 200 and (cache := cache_control(request.url.path)):
+            response.headers["Cache-Control"] = cache
         return response
 
     def visitor(request: Request, response: Response) -> str:
@@ -172,10 +176,7 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
         return vid
 
     def address(request: Request) -> str:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if settings.trust_proxy and forwarded:
-            return forwarded.split(",")[0].strip()
-        return request.client.host if request.client else "unknown"
+        return client_address(request, settings.trust_proxy)
 
     def goal_or_404(gid: str) -> dict:
         goal = store.goal(gid) if len(gid) == 36 else None
@@ -302,5 +303,7 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
             raise HTTPException(404, "There is no saved run yet.")
         return json.loads(SAVED_RUN.read_text(encoding="utf-8")) | {"saved": True}
 
+    if web:
+        serve_frontend(api, web)  # last, so every API route above wins
     api.state.runs = runs
     return api

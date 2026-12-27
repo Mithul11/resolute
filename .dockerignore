@@ -1,0 +1,11 @@
+# Only what the image needs is sent to the build, so .env and local notes never are.
+*
+!frontend
+!backend/app
+!backend/pyproject.toml
+!backend/uv.lock
+!samples
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/.env*

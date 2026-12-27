@@ -1,6 +1,8 @@
 // The only place the frontend talks to the backend. Keys never reach the browser:
 // every Sarvam call is made by the server.
 
+import { reach } from "./waking";
+
 export type Kind = "task" | "money_goal" | "thought";
 
 export interface Features {
@@ -69,9 +71,9 @@ export class ApiError extends Error {
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, { credentials: "same-origin", ...init });
-  } catch {
-    throw new ApiError("Resolute can't be reached. Check your connection and try again.", 0);
+    response = await reach(path, init);
+  } catch (e) {
+    throw new ApiError((e as Error).message, 0);
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
@@ -118,9 +120,9 @@ export const api = {
   calendar: async (task: string, steps: PlanStep[], due: string | null): Promise<Blob> => {
     let response: Response;
     try {
-      response = await fetch("/api/plan/calendar", json({ task, steps, due_date: due }));
-    } catch {
-      throw new ApiError("Resolute can't be reached. Check your connection and try again.", 0);
+      response = await reach("/api/plan/calendar", json({ task, steps, due_date: due }));
+    } catch (e) {
+      throw new ApiError((e as Error).message, 0);
     }
     if (!response.ok) {
       const body = await response.json().catch(() => null);

@@ -5,6 +5,7 @@ import { type Run, sampleRun } from "./run";
 import { Home } from "./screens/Home";
 import { Plan } from "./screens/Plan";
 import homeSample from "./samples/home.json";
+import { useWaking } from "./waking";
 
 type Screen = "home" | "plan";
 
@@ -13,6 +14,7 @@ function screenFromHash(): Screen {
 }
 
 export function App() {
+  const waking = useWaking();
   const [screen, setScreen] = useState<Screen>(screenFromHash);
   const [features, setFeatures] = useState<Features | null>(null);
   const [featuresError, setFeaturesError] = useState<string | null>(null);
@@ -58,6 +60,13 @@ export function App() {
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:bg-card focus:px-3 focus:py-2">
         Skip to the main content
       </a>
+      <div role="status">
+        {waking && (
+          <p className="border-b border-highlight bg-page px-4 py-2 text-sm sm:px-8">
+            <span aria-hidden="true">⏳ </span>Starting up, this can take a minute.
+          </p>
+        )}
+      </div>
       {sample && <SampleBanner onLeave={() => { setSample(false); setRun({ used: [] }); go("home"); }} />}
       {screen === "plan" && hasRun ? (
         <Plan run={run} features={shown} sample={sample} onBack={() => go("home")}
