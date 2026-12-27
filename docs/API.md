@@ -207,4 +207,5 @@ The latest full month is compared, category by category, with the average of the
 | `GET /api/goals/{id}/events` | Live events (Server-Sent Events), replayed from `Last-Event-ID` |
 | `POST /api/goals/{id}/reply` | `{"approve": true or false}` for a plan or file question, or `{"price": "..."}` when asked |
 | `GET /api/goals/{id}/files/{name}` | An approved file, such as the calendar reminders |
+| `GET /api/goals/{id}/listen` | The finished run's summary read aloud (Bulbul, MP3). Takes only the run id; the audio is saved per run and language, so replays cost nothing. 409 before the run is done, 503 if it can't be read just now |
 | `GET /api/saved-run` | A saved real run, marked `"saved": true`, shown when today's limit is reached |

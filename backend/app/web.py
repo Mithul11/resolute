@@ -41,9 +41,9 @@ def client_address(request: Request, trust_proxy: bool, origin_secret: str = "")
     """
     if trust_proxy:
         sent = request.headers.get("x-origin-secret", "")
-        if origin_secret and hmac.compare_digest(sent.encode(), origin_secret.encode()):
-            if first := request.headers.get("x-forwarded-for", "").split(",")[0].strip():
-                return first
+        from_vercel = bool(origin_secret) and hmac.compare_digest(sent.encode(), origin_secret.encode())
+        if from_vercel and (first := request.headers.get("x-forwarded-for", "").split(",")[0].strip()):
+            return first
         if address := request.headers.get("cf-connecting-ip", "").strip():
             return address
         if last := request.headers.get("x-forwarded-for", "").split(",")[-1].strip():

@@ -34,6 +34,7 @@ from app.db import UNFINISHED, Store
 from app.finance import FLEXIBLE, analyze_spending, cut_limits
 from app.graph import ev
 from app.limits import Limits, network_key
+from app.listen_api import listen_router
 from app.runner import LIMIT_STEP, Runner
 from app.sarvam import SarvamError
 from app.statement import StatementError, read_statement
@@ -187,6 +188,12 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
     api.include_router(buddy_router(settings=settings, engine=store.engine, llm=llm, visitor=visitor,
                                     address=address, secret=secret, now=now))
     api.include_router(alerts_router(settings=settings, read_upload=_read_upload, sample=SAMPLE, now=now))
+
+    async def saved_state(gid: str) -> dict:
+        snap = await runner(gid).graph.aget_state({"configurable": {"thread_id": gid}})
+        return snap.values or {}
+
+    api.include_router(listen_router(store=store, llm=llm, goal_or_404=goal_or_404, saved_state=saved_state))
 
     @api.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
