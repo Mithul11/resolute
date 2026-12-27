@@ -1,48 +1,52 @@
 /*
- * Resolute design tokens: the only place colours, fonts and the hero blend are set.
- * Every screen, and the 3D laptop (which reads these with getComputedStyle), uses
- * these names. No colour value may appear anywhere else in the frontend.
+ * Resolute design tokens: the only place colours, fonts and the dawn are set.
+ * No colour value may appear anywhere else in the frontend.
  *
- * Contrast (WCAG), checked 25 Dec 2026:
- *   on-primary on primary 5.88:1   text on page 15.98:1   text on card 13.36:1
- *   text-secondary on card 8.41:1  highlight on card 7.37:1
- *   verified on card 7.77:1        failed on card 4.88:1
- * On hero-end (#484FC5) only white is safe for small text (6.56:1);
- * text-secondary (4.13:1) and highlight (3.62:1) are for large text only there.
- * card-border is decorative (2.04:1 on card): inputs show focus with highlight.
+ * The look: a calm light page, dark ink, and one "dawn" panel per screen, night
+ * turning to morning, because every plan here starts today.
+ *
+ * Contrast (WCAG), measured by scripts in the usability check:
+ *   small text needs 4.5:1, large text and control edges need 3:1.
+ * On the dawn panel, text sits on its night half, or on a white card.
  */
 
 @theme {
   /* surfaces */
-  --color-page: #1B1C4B;
-  --color-card: #26266B;
-  --color-card-border: #484FC5;
+  --color-page: #F6F6FD;
+  --color-card: #FFFFFF;
+  --color-soft: #ECEBFC;        /* tinted areas inside a card */
+  --color-card-border: #D9DAEE; /* decorative */
+  --color-field: #7F81AE;       /* edges of inputs and outlined controls */
 
   /* text */
-  --color-text: #FFFFFF;
-  --color-text-secondary: #C8CAF5;
-  --color-highlight: #FFB053; /* highlights, the goal date, key numbers, focus outline */
+  --color-text: #16173F;
+  --color-text-secondary: #54567F;
+  --color-highlight: #4B40D1; /* key numbers, links, chosen options, focus outline */
+  --color-on-highlight: #FFFFFF;
 
   /* the one primary button per screen: text is never white */
-  --color-primary: #E96C2F;
+  --color-primary: #EF7A3A;
   --color-on-primary: #131313;
 
+  /* on the dawn panel */
+  --color-on-dawn: #FFFFFF;
+  --color-on-dawn-soft: #DCDDFB;
+
   /* states: always shown with an icon and a word, never colour alone */
-  --color-verified: #4ADE9C;
-  --color-failed: #FF6B81;
+  --color-verified: #0A7047;
+  --color-verified-soft: #DDF4E8;
+  --color-failed: #B5183A;
+  --color-failed-soft: #FCE6EB;
 
-  /* 3D laptop */
-  --color-laptop-body: #C8CAF5;
-  --color-laptop-screen: #373BAD;
-  --color-laptop-keys: #1B1C4B;
-
-  /* type: Baloo 2 and Mukta cover Latin and Devanagari; the Tamil fallbacks
-     (Baloo Thambi 2, Mukta Malar) are to be confirmed when the screens are built */
+  /* type: Baloo 2 and Mukta cover Latin and Devanagari, with Tamil fallbacks */
   --font-heading: "Baloo 2", "Baloo Thambi 2", system-ui, sans-serif;
   --font-body: "Mukta", "Mukta Malar", system-ui, sans-serif;
 }
 
 :root {
-  /* the vertical blend: Home hero only. Run and Result use the plain page colour. */
-  --hero-blend: linear-gradient(180deg, #1B1C4B 0%, #373BAD 55%, #484FC5 100%);
+  --dawn:
+    radial-gradient(80% 55% at 90% 114%, #FFB067 0%, #EF7A3A 30%, transparent 70%),
+    radial-gradient(80% 80% at 45% 130%, #A05BE8 0%, transparent 66%),
+    linear-gradient(170deg, #17184A 0%, #2A2A8C 52%, #4B40D1 100%);
+  --lift: 0 1px 2px rgb(22 23 63 / 0.06), 0 8px 24px -12px rgb(22 23 63 / 0.18);
 }

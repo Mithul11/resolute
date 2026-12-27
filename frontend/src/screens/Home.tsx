@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
 import { api, ApiError, type Features, type MindResult } from "../api";
 import { MAX_SECONDS, type Recording, startRecording } from "../recorder";
-import { LANGUAGES, type Run } from "../run";
+import type { Run } from "../run";
+import { RecordedRun } from "../components/RecordedRun";
+import { Problem } from "../components/Shell";
 
 type Mic = "idle" | "recording" | "sending";
 
 export function Home(props: {
   features: Features | null;
   featuresError: string | null;
-  language: string;
-  onLanguage: (code: string) => void;
+  resume: string | null; // the task of a plan already under way
+  onResume: () => void;
   onRun: (run: Run) => void;
   onTrySample: () => void;
   onMoney: () => void;
@@ -96,128 +98,115 @@ export function Home(props: {
   const micLabel = mic === "recording" ? "Stop and send" : mic === "sending" ? "Listening…" : "Speak";
 
   return (
-    <div className="flex min-h-dvh flex-col" style={{ background: "var(--hero-blend)" }}>
-      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-[clamp(0.75rem,2.5dvh,1.25rem)] sm:px-8">
-        <span className="font-heading text-2xl font-extrabold">Resolute</span>
-        <label className="flex items-center gap-2 text-sm text-text-secondary">
-          Language
-          <select
-            value={props.language}
-            onChange={(e) => props.onLanguage(e.target.value)}
-            className="min-h-10 rounded-lg border border-card-border bg-card px-2 text-text"
-          >
-            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
-        </label>
-      </header>
-
-      <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 py-[clamp(0.75rem,3dvh,3rem)] outline-none sm:px-8">
-        <div className="grid grid-cols-[1fr_auto] items-center gap-[clamp(0.75rem,3vw,2rem)]">
-          <h1 className="text-[clamp(1.75rem,min(1rem+6vw,9dvh),6rem)] font-extrabold leading-[0.95] tracking-tight">
-            What's on your mind?
-          </h1>
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-[clamp(0.5rem,2dvh,1.5rem)] px-4 py-[clamp(0.5rem,2dvh,1.75rem)] outline-none sm:px-8">
+      <section aria-labelledby="ask" className="bg-dawn grid gap-10 rounded-2xl px-5 py-[clamp(0.75rem,3.5dvh,3rem)] sm:px-10 tall:lg:grid-cols-[1.1fr_1fr]">
+        <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 self-center sm:gap-x-8 tall:lg:grid-cols-1">
+          <div>
+            <h1 id="ask" className="text-[clamp(1.75rem,min(1rem+5vw,9dvh),5.25rem)] font-extrabold leading-[0.95] tracking-tight">
+              What's on your mind?
+            </h1>
+            {props.resume ? (
+              <p className="mt-[clamp(0.25rem,2dvh,1.25rem)] max-w-xl text-lg text-on-dawn-soft">
+                You're part way through{" "}
+                <button type="button" onClick={props.onResume} className="min-h-6 text-left font-bold text-on-dawn underline underline-offset-4">
+                  {props.resume}
+                </button>
+              </p>
+            ) : (
+              <p className="mt-[clamp(0.25rem,2dvh,1.25rem)] max-w-xl text-[clamp(1rem,0.9rem+0.4vw,1.25rem)] leading-snug text-on-dawn-soft max-sm:[@media(max-height:700px)]:hidden">
+                Say it all at once. Resolute makes a list, then a plan that starts with ten minutes.
+              </p>
+            )}
+          </div>
           {on("speak") && (
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-2 tall:lg:mt-[clamp(0.5rem,3dvh,2.25rem)] tall:lg:flex-row tall:lg:gap-5">
               <button
                 type="button"
                 onClick={toggleMic}
                 disabled={mic === "sending" || busy !== null}
                 aria-pressed={mic === "recording"}
                 aria-describedby="mic-status"
-                className="grid size-[clamp(4rem,min(3rem+9vw,17dvh),10rem)] place-items-center rounded-full bg-primary text-on-primary shadow-[0_0_0_0.5rem_color-mix(in_srgb,var(--color-primary)_22%,transparent)] disabled:opacity-60 motion-safe:transition-transform motion-safe:active:scale-95"
+                className={`grid size-[clamp(4rem,min(3rem+7vw,14dvh),7rem)] shrink-0 place-items-center rounded-full bg-primary text-on-primary ring-8 ring-on-dawn/20 hover:ring-on-dawn/35 disabled:opacity-60 motion-safe:transition motion-safe:active:scale-95 ${mic === "recording" ? "ring-on-dawn/60" : ""}`}
               >
                 <MicIcon recording={mic === "recording"} />
                 <span className="sr-only">{micLabel}</span>
               </button>
-              <p id="mic-status" aria-live="polite" className="max-w-[10rem] text-center text-sm leading-snug text-text-secondary">
+              <p id="mic-status" aria-live="polite" className="max-w-[8rem] text-center text-sm leading-snug tall:lg:max-w-none tall:lg:text-left tall:lg:text-lg">
                 {mic === "recording" ? `Recording. ${left} seconds left. Tap to send.`
                   : mic === "sending" ? "Listening to what you said…"
-                  : `Tap and talk, up to ${MAX_SECONDS} s.`}
+                  : `Tap and talk, up to ${MAX_SECONDS} seconds.`}
               </p>
             </div>
           )}
         </div>
+        <RecordedRun />
+      </section>
 
-        <p className="mt-[clamp(0.5rem,2.5dvh,1.5rem)] max-w-xl [@media(max-height:590px)]:hidden text-[clamp(1rem,0.9rem+0.4vw,1.125rem)] text-text-secondary">
-          Say it all at once. Resolute makes a list, then a plan that starts with ten minutes.
-        </p>
-
-        {on("speak") && (
-          <form
-            className="mt-[clamp(0.5rem,3dvh,2rem)] max-w-2xl"
-            onSubmit={(e) => { e.preventDefault(); void sendText(); }}
-          >
-            <label htmlFor="mind-text" className="font-heading text-[clamp(1rem,0.9rem+0.5vw,1.125rem)] font-bold">Or type it</label>
-            <textarea
-              id="mind-text"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              placeholder="Report due Friday. Saving for a laptop."
-              className="mt-2 block h-[clamp(2.75rem,10dvh,7rem)] w-full resize-none rounded-xl border border-card-border bg-card p-3 text-text placeholder:text-text-secondary/70"
-            />
-            <button
-              type="submit"
-              disabled={busy !== null || mic !== "idle"}
-              className="mt-[clamp(0.5rem,1.5dvh,0.75rem)] min-h-11 rounded-full border-2 border-text px-6 font-heading text-lg font-bold disabled:opacity-50"
-            >
-              {busy === "text" ? "Making your list…" : "Make my list"}
-            </button>
-          </form>
-        )}
-
-        {error && (
-          <p role="alert" className="mt-5 max-w-2xl rounded-xl border border-failed bg-card p-3">
-            <span className="font-bold text-failed">Couldn't do that. </span>{error}
-          </p>
-        )}
-        {props.featuresError && (
-          <p role="alert" className="mt-5 max-w-2xl rounded-xl border border-failed bg-card p-3">
-            {props.featuresError} You can still look around with the sample data.
-          </p>
-        )}
-
-        <div className="mt-[clamp(0.5rem,2.5dvh,2rem)] flex flex-wrap items-center gap-x-6 gap-y-2">
-          {on("task_sheet") && (
-            <>
-              <input
-                ref={sheetInput}
-                id="sheet"
-                type="file"
-                accept="application/pdf,image/jpeg,image/png"
-                disabled={busy !== null}
-                className="peer sr-only"
-                onChange={(e) => void sendSheet(e.target.files?.[0])}
-              />
-              <label
-                htmlFor="sheet"
-                className="cursor-pointer rounded-md underline decoration-highlight decoration-2 underline-offset-4 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-highlight"
-              >
-                {busy === "sheet" ? "Reading your task sheet…" : "Add a task sheet"}
-              </label>
-            </>
-          )}
-          {on("money") && (
-            <button type="button" onClick={props.onMoney} className="underline decoration-highlight decoration-2 underline-offset-4">
-              Save for something
-            </button>
-          )}
-          <button type="button" onClick={props.onTrySample} className="underline decoration-2 underline-offset-4">
-            Try with sample data
+      {on("speak") && (
+        <form onSubmit={(e) => { e.preventDefault(); void sendText(); }}
+          className="card grid gap-2 p-3 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 sm:p-4">
+          <label htmlFor="mind-text" className="sr-only">Or type it</label>
+          <textarea
+            id="mind-text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void sendText(); } }}
+            maxLength={1000}
+            rows={2}
+            placeholder="Or type it: report due Friday, saving for a laptop"
+            className="field block h-[clamp(3.25rem,9dvh,5rem)] resize-none leading-snug max-sm:text-base"
+          />
+          <button type="submit" disabled={busy !== null || mic !== "idle"} className="btn btn-outline">
+            {busy === "text" ? "Making your list…" : "Make my list"}
           </button>
-        </div>
+        </form>
+      )}
 
-        {props.features && (
-          <p className="mt-[clamp(0.5rem,3dvh,2.5rem)] max-w-2xl border-t border-card-border pt-[clamp(0.5rem,1.5dvh,1rem)] text-xs leading-snug text-text-secondary sm:text-sm">
-            {props.features.notes_privacy} Task sheets are sent to Sarvam as uploaded, so
-            never add a bank statement there.
-          </p>
+      {error && <Problem>{error}</Problem>}
+      {props.featuresError && <Problem>{props.featuresError} You can still look around with the sample data.</Problem>}
+
+      <div className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-4">
+        {on("task_sheet") && (
+          <div className="relative">
+            <input
+              ref={sheetInput}
+              id="sheet"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              disabled={busy !== null}
+              className="peer sr-only"
+              onChange={(e) => void sendSheet(e.target.files?.[0])}
+            />
+            <label htmlFor="sheet" className={`${WAY} peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-highlight`}>
+              <span className="font-bold">{busy === "sheet" ? "Reading your task sheet…" : "Add a task sheet"}</span>
+              <span className={HINT}>A photo or PDF becomes a plan</span>
+            </label>
+          </div>
         )}
-      </main>
-    </div>
+        {on("money") && (
+          <button type="button" onClick={props.onMoney} className={WAY}>
+            <span className="font-bold">Save for something</span>
+            <span className={HINT}>See when you can afford it</span>
+          </button>
+        )}
+        <button type="button" onClick={props.onTrySample} className={WAY}>
+          <span className="font-bold">Try with sample data</span>
+          <span className={HINT}>A recorded run, no typing</span>
+        </button>
+      </div>
+
+      {props.features && (
+        <p className="text-xs leading-snug text-text-secondary sm:text-sm">
+          {props.features.notes_privacy} Task sheets are sent to Sarvam as uploaded, so
+          never add a bank statement there.
+        </p>
+      )}
+    </main>
   );
 }
+
+const WAY = "card flex h-full min-h-12 w-full cursor-pointer flex-col justify-center px-3 py-2 text-left text-sm leading-tight hover:border-highlight hover:text-highlight sm:px-5 sm:text-lg";
+const HINT = "hidden text-base text-text-secondary sm:block [@media(max-height:620px)]:hidden";
 
 function MicIcon({ recording }: { recording: boolean }) {
   if (recording) {

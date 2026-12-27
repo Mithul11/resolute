@@ -16,7 +16,7 @@ export function ConfirmCard(props: {
   return (
     <section
       aria-labelledby={id}
-      className="rounded-2xl border border-card-border bg-card p-5 sm:p-7"
+      className="card p-5 sm:p-7"
     >
       <h2 id={id} className="text-2xl font-bold">{props.title ?? "Please confirm"}</h2>
       <div className="mt-1 text-text-secondary">{props.intro}</div>
@@ -25,7 +25,7 @@ export function ConfirmCard(props: {
         type="button"
         onClick={props.onConfirm}
         disabled={props.disabled || props.busy}
-        className="mt-6 min-h-12 rounded-full bg-primary px-6 font-heading text-lg font-bold text-on-primary disabled:opacity-50"
+        className="btn btn-primary mt-6 max-sm:w-full"
       >
         {props.busy ? "Working…" : props.confirmLabel}
       </button>}

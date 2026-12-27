@@ -11,12 +11,6 @@ export interface Run {
   used: string[]; // the Sarvam products this run used, for "Built with Sarvam"
 }
 
-export const LANGUAGES: [string, string][] = [
-  ["en-IN", "English"], ["hi-IN", "हिन्दी"], ["ta-IN", "தமிழ்"], ["bn-IN", "বাংলা"], ["gu-IN", "ગુજરાતી"],
-  ["kn-IN", "ಕನ್ನಡ"], ["ml-IN", "മലയാളം"], ["mr-IN", "मराठी"], ["od-IN", "ଓଡ଼ିଆ"], ["pa-IN", "ਪੰਜਾਬੀ"],
-  ["te-IN", "తెలుగు"],
-];
-
 // Recorded from the real API on 26 Dec 2026. Shown only with the "Sample data" banner.
 export function sampleRun(): Run {
   const mind = home.mind_voice as MindResult;

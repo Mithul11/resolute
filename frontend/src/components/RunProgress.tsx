@@ -46,12 +46,22 @@ const MARK = {
   note: <span className="text-text-secondary" aria-hidden="true">•</span>,
 };
 
-export function EventLog({ events, live }: { events: RunEvent[]; live: boolean }) {
+// The newest event in words, for the line above the stages.
+export function latest(events: RunEvent[]): string | null {
+  const title = titles(events);
+  return events.map((e) => describe(e, title)).filter((line) => line !== null).at(-1)?.text ?? null;
+}
+
+function titles(events: RunEvent[]) {
   const ready = events.find((e) => e.type === "plan_ready")?.data.tasks as { id: string; title: string }[] | undefined;
-  const title = (id: unknown) => ready?.find((t) => t.id === id)?.title ?? "This task";
+  return (id: unknown) => ready?.find((t) => t.id === id)?.title ?? "This task";
+}
+
+export function EventLog({ events }: { events: RunEvent[] }) {
+  const title = titles(events);
   const lines = events.map((e, n) => ({ key: e.id ?? n, line: describe(e, title) }));
   return (
-    <ol role={live ? "log" : undefined} aria-label="What is happening" className="space-y-2">
+    <ol aria-label="Everything that happened" className="space-y-2">
       {lines.map(({ key, line }) => line && (
         <li key={key} className="grid grid-cols-[1.25rem_1fr] gap-2">
           {MARK[line.mark]}
@@ -66,15 +76,15 @@ function QuestionCard({ title, children }: { title: string; children: ReactNode 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []); // it appears while the visitor waits, so bring them to it
   return (
-    <section aria-labelledby="question" className="rounded-2xl border-2 border-highlight bg-card p-5 sm:p-7">
+    <section aria-labelledby="question" className="card p-5 sm:p-7">
       <h2 id="question" ref={heading} tabIndex={-1} className="scroll-mt-6 text-2xl font-bold outline-none">{title}</h2>
       {children}
     </section>
   );
 }
 
-const PRIMARY = "min-h-12 rounded-full bg-primary px-6 font-heading text-lg font-bold text-on-primary disabled:opacity-50";
-const SECOND = "min-h-12 rounded-full border-2 border-text px-6 font-heading text-lg font-bold disabled:opacity-50";
+const PRIMARY = "btn btn-primary max-sm:w-full";
+const SECOND = "btn btn-outline max-sm:w-full";
 
 // The run is paused on a question: approve the plan, approve the file, or type a price.
 export function Question(props: {
@@ -97,8 +107,8 @@ export function Question(props: {
         </p>
         <form className="mt-4" onSubmit={(e) => { e.preventDefault(); void send({ price: price.trim() }); }}>
           <label htmlFor="price" className="block text-sm text-text-secondary">Price{ask.item ? ` of the ${ask.item}` : ""}</label>
-          <input id="price" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={40} inputMode="decimal" placeholder="54,990"
-            className="mt-1 w-full max-w-xs rounded-lg border border-card-border bg-page/50 px-3 py-2 text-xl placeholder:text-text-secondary/70" />
+          <input id="price" value={price} onChange={(e) => setPrice(e.target.value)} maxLength={40} inputMode="decimal" placeholder="Such as 54,990"
+            className="field mt-1 max-w-xs text-xl" />
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="submit" disabled={busy || !price.trim()} className={PRIMARY}>Use this price</button>
             <button type="button" disabled={busy} onClick={() => void send({ price: "" })} className={SECOND}>Go on without a price</button>
@@ -116,10 +126,11 @@ export function Question(props: {
           <p className="mt-1 text-text-secondary">
             {ask.goal}. {ask.made_by.startsWith("code") ? "The model's plans didn't pass code's checks, so this is code's fixed plan." : "Sarvam-105B made this plan, and code checked it."}
           </p>
-          <ol className="mt-4 list-decimal space-y-1 pl-5 marker:font-bold marker:text-highlight">
+          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          <ol className="list-decimal space-y-3 pl-6 text-lg leading-snug marker:font-bold marker:text-highlight">
             {ask.tasks.map((t) => <li key={t.id}>{t.title}</li>)}
           </ol>
-          <dl className="mt-5 grid gap-x-6 gap-y-3 rounded-xl bg-page/50 p-4 sm:grid-cols-2">
+          <dl className="grid content-start gap-x-6 gap-y-3 rounded-xl bg-soft p-4 min-[26rem]:grid-cols-2">
             {ask.values.filter((v) => VALUE_LABEL[v.name]).map((v) => (
               <div key={v.name}>
                 <dt className="text-sm text-text-secondary">{VALUE_LABEL[v.name]} ({source(v.source)})</dt>
@@ -127,6 +138,7 @@ export function Question(props: {
               </div>
             ))}
           </dl>
+          </div>
         </>
       ) : <p className="mt-2 text-lg">{ask.preview}. You can add the file to any calendar.</p>}
       <div className="mt-6 flex flex-wrap gap-3">

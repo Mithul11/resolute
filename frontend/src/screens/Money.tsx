@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BuiltWith } from "../components/BuiltWith";
 import { FuturesCard, PricesCard, ProofCard, SummaryCard, WaitingCard } from "../components/MoneyResults";
 import { MoneySetup } from "../components/MoneySetup";
-import { EventLog, Question } from "../components/RunProgress";
+import { EventLog, latest, Question } from "../components/RunProgress";
+import { RunStages } from "../components/RunStages";
+import { Page, Problem, Steps } from "../components/Shell";
+import { lastMoneyRun, forgetMoneyRun } from "../saved";
 import { isFinished, moneyApi, type Reply, type RunEvent, type RunView, type SavedRun, useRun } from "../money";
 
 // The Sarvam models this run really called, read from its own events.
@@ -19,23 +22,31 @@ function Results({ view, events, saved, onSpoken }: { view: RunView; events: Run
   const { futures, waiting, prices, reminders } = view.result;
   return (
     <>
-      <SummaryCard view={view} onSpoken={saved ? undefined : onSpoken} />
       {futures && <FuturesCard futures={futures} />}
-      {waiting && <WaitingCard waiting={waiting} />}
-      {prices && <PricesCard prices={prices} />}
-      {reminders?.file && !saved && (
-        <p>
-          <a href={reminders.file} download className="underline decoration-highlight decoration-2 underline-offset-4">
-            Add the saving reminders to my calendar
-          </a>
-        </p>
-      )}
-      {view.tasks.length > 0 && <ProofCard tasks={view.tasks} />}
-      <details className="rounded-2xl border border-card-border p-5">
-        <summary className="cursor-pointer font-heading text-lg font-bold">Everything that happened in this run</summary>
-        <div className="mt-4"><EventLog events={events} live={false} /></div>
-      </details>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <SummaryCard view={view} onSpoken={saved ? undefined : onSpoken} />
+          {waiting && <WaitingCard waiting={waiting} />}
+          {reminders?.file && !saved && (
+            <a href={reminders.file} download className="btn btn-outline max-sm:w-full">Add the saving reminders to my calendar</a>
+          )}
+        </div>
+        <div className="min-w-0 space-y-6">
+          {prices && <PricesCard prices={prices} />}
+          {view.tasks.length > 0 && <ProofCard tasks={view.tasks} />}
+        </div>
+      </div>
+      <History events={events} />
     </>
+  );
+}
+
+function History({ events }: { events: RunEvent[] }) {
+  return (
+    <details className="card">
+      <summary className="min-h-11 p-5 font-heading text-lg font-bold">Everything that happened in this run</summary>
+      <div className="px-5 pb-5"><EventLog events={events} /></div>
+    </details>
   );
 }
 
@@ -47,7 +58,7 @@ function LiveRun(props: { id: string; onAgain: (goal: string) => void }) {
   const ask = view && !view.busy ? view.awaiting : null;
   const incomplete = view?.status === "needs_input"; // such as a goal with no price: they add it and go again
   const again = (
-    <button type="button" onClick={() => props.onAgain(incomplete ? view.goal : "")} className="min-h-11 rounded-full border-2 border-text px-5 font-heading text-lg font-bold">
+    <button type="button" onClick={() => props.onAgain(incomplete ? view.goal : "")} className="btn btn-outline">
       {incomplete ? "Change my goal" : "Start another goal"}
     </button>
   );
@@ -57,6 +68,7 @@ function LiveRun(props: { id: string; onAgain: (goal: string) => void }) {
     try { await reply(value); } catch (e) { setReplyError((e as Error).message); }
   }
 
+  useEffect(() => { if (missing) forgetMoneyRun(); }, [missing]);
   if (missing) {
     return (
       <>
@@ -68,13 +80,16 @@ function LiveRun(props: { id: string; onAgain: (goal: string) => void }) {
   }
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="min-w-0 break-words text-4xl font-extrabold sm:text-5xl">{view?.goal ?? "Your money plan"}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="break-words text-4xl font-extrabold tracking-tight sm:text-5xl">{view?.goal ?? "Your money plan"}</h1>
+          <div className="mt-3"><Steps names={["Set up", "Approve", "Results"]} now={view?.status === "done" ? 3 : events.some((e) => e.type === "task_started") ? 2 : 1} /></div>
+        </div>
         <BuiltWith used={modelsUsed(events, spoken)} />
       </div>
 
       {finished && view.status !== "done" && (
-        <div role="status" className="rounded-2xl border-2 border-highlight bg-card p-5">
+        <div role="status" className="card border-highlight p-5 sm:p-7">
           <h2 className="text-2xl font-bold">{view.status === "cancelled" ? "Stopped" : incomplete ? "Your goal needs one more thing" : "This run didn't finish"}</h2>
           <p className="mt-2 whitespace-pre-line">{view.message ?? "Something went wrong. Start the goal again."}</p>
         </div>
@@ -84,20 +99,11 @@ function LiveRun(props: { id: string; onAgain: (goal: string) => void }) {
       ) : (
         <>
           {ask && <Question key={ask.kind === "price" ? `price-${ask.again}` : ask.kind} ask={ask} onReply={answer} />}
-          <section aria-labelledby="live-title" className="rounded-2xl border border-card-border bg-card p-5 sm:p-7">
-            <h2 id="live-title" className="text-2xl font-bold">{ask ? "So far" : "Working on it"}</h2>
-            <div className="mt-4">
-              {events.length === 0 && <p className="text-text-secondary">Reading your goal…</p>}
-              <EventLog events={events} live />
-            </div>
-          </section>
+          <RunStages view={view} events={events} now={latest(events) ?? "Reading your goal…"} />
+          {events.length > 0 && <History events={events} />}
         </>
       )}
-      {(replyError || error) && (
-        <p role="alert" className="rounded-xl border border-failed bg-card p-3">
-          <span className="font-bold text-failed">Couldn't do that. </span>{replyError ?? error}
-        </p>
-      )}
+      {(replyError || error) && <Problem>{replyError ?? error}</Problem>}
       {finished && again}
     </>
   );
@@ -108,7 +114,6 @@ export function Money(props: {
   runId: string | null;
   onRun: (id: string) => void;
   onAgain: (goal: string) => void;
-  onBack: () => void;
 }) {
   const [saved, setSaved] = useState<SavedRun | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,16 +129,12 @@ export function Money(props: {
   }
 
   return (
-    <div className="min-h-dvh">
-      <header className="mx-auto max-w-3xl px-5 pt-5 sm:px-8">
-        <button type="button" onClick={props.onBack} className="font-heading text-2xl font-extrabold">Resolute</button>
-      </header>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-3xl space-y-8 px-5 pb-16 pt-8 outline-none sm:px-8">
+    <Page>
         {props.runId ? (
           <LiveRun key={props.runId} id={props.runId} onAgain={props.onAgain} />
         ) : saved ? (
           <>
-            <p role="status" className="rounded-xl border border-highlight p-4">
+            <p role="status" className="rounded-xl bg-soft p-4">
               <span className="font-bold text-highlight">Saved run, not live. </span>
               Today's limit is reached, so this is a real run from{" "}
               {new Date(saved.saved_at).toLocaleDateString("en-IN", { dateStyle: "long" })}.
@@ -142,10 +143,9 @@ export function Money(props: {
             <Results view={saved.view} events={saved.events} saved />
           </>
         ) : (
-          <MoneySetup goal={props.goal} onStarted={props.onRun} onSavedRun={() => void showSaved()} />
+          <MoneySetup goal={props.goal} onStarted={props.onRun} onSavedRun={() => void showSaved()} lastRun={lastMoneyRun()} />
         )}
-        {error && <p role="alert" className="rounded-xl border border-failed bg-card p-3">{error}</p>}
-      </main>
-    </div>
+        {error && <Problem>{error}</Problem>}
+    </Page>
   );
 }

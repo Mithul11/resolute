@@ -35,11 +35,11 @@ export function StepsCard(props: {
   const [due, setDue] = useState(plan.due_date ?? "");
 
   return (
-    <section aria-labelledby="plan-title" className="rounded-2xl border border-card-border bg-card p-5 sm:p-7">
+    <section aria-labelledby="plan-title" className="card p-5 sm:p-7">
       <h2 id="plan-title" className="text-2xl font-bold">{plan.task}</h2>
       <p className="mt-1 text-text-secondary">{howText(plan)}</p>
 
-      <div className="mt-4 rounded-xl bg-page/50 p-4">
+      <div className="mt-4 rounded-xl bg-soft p-4">
         {plan.due_date ? (
           <p>Due <span className="font-bold text-highlight">{formatDay(plan.due_date)}</span>
             {plan.due_date_source === "read from your words" && <span className="text-text-secondary"> (read from your words)</span>}</p>
@@ -49,10 +49,10 @@ export function StepsCard(props: {
             <label className="block text-sm text-text-secondary" htmlFor="due-date">
               {plan.due_date ? "Is that right? Change it if not." : "Add one, and the steps are spread to fit it."}
               <input id="due-date" type="date" value={due} onChange={(e) => setDue(e.target.value)}
-                className="mt-1 block rounded-lg border border-card-border bg-card px-3 py-2 text-base text-text [color-scheme:dark]" />
+                className="field mt-1 block" />
             </label>
             <button type="submit" disabled={!due || due === plan.due_date || props.busy}
-              className="min-h-11 rounded-full border-2 border-text px-4 font-heading font-bold disabled:opacity-40">
+              className="btn btn-outline">
               {props.busy ? "Re-planning…" : "Use this date"}
             </button>
           </form>
@@ -60,22 +60,22 @@ export function StepsCard(props: {
         {plan.fits === false && plan.note && <p className="mt-2 text-highlight">{plan.note}</p>}
       </div>
 
-      <ol className="mt-5 space-y-3">
+      <ol className="mt-5 space-y-1">
         {plan.steps.map((step) => {
           const now = props.current === step.n;
           const done = props.current !== null && step.n < props.current;
           return (
             <li key={step.n} aria-current={now ? "step" : undefined}
-              className={`grid grid-cols-[2.25rem_1fr] gap-3 rounded-xl p-3 ${now ? "bg-page ring-2 ring-highlight" : ""}`}>
-              <span aria-hidden="true" className={`grid size-9 place-items-center rounded-full font-heading font-bold ${done ? "bg-verified text-on-primary" : "border border-card-border"}`}>
+              className={`grid grid-cols-[2.25rem_1fr] gap-3 rounded-xl p-3 ${now ? "bg-soft ring-2 ring-highlight" : ""}`}>
+              <span aria-hidden="true" className={`grid size-9 place-items-center rounded-lg font-heading font-bold ${done ? "bg-verified-soft text-verified" : now ? "bg-highlight text-on-highlight" : "bg-soft text-highlight"}`}>
                 {done ? "✓" : step.n}
               </span>
               <div>
-                <p className={done ? "text-text-secondary line-through" : ""}>
+                <p className={`text-lg leading-snug ${done ? "text-text-secondary line-through" : now ? "font-bold" : ""}`}>
                   <span className="sr-only">{done ? "Done: " : now ? "Now: " : ""}</span>{step.text}
                 </p>
                 <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-text-secondary">
-                  <span>{step.minutes} min</span><span>{TYPE_LABEL[step.type]}</span><span>{formatDay(step.day)}</span>
+                  <span className="font-bold text-text">{step.minutes} min</span><span>{TYPE_LABEL[step.type]}</span><span>{formatDay(step.day)}</span>
                 </p>
               </div>
             </li>
@@ -87,13 +87,13 @@ export function StepsCard(props: {
       <div className="mt-5 flex flex-wrap items-center gap-4">
         {!props.approved && (
           <button type="button" onClick={props.onApprove} disabled={props.busy}
-            className="min-h-12 rounded-full bg-primary px-6 font-heading text-lg font-bold text-on-primary disabled:opacity-50">
+            className="btn btn-primary max-sm:w-full">
             Start this plan
           </button>
         )}
         {props.approved && (
           <button type="button" onClick={props.onCalendar}
-            className="underline decoration-highlight decoration-2 underline-offset-4">
+            className="btn btn-outline">
             Add the steps to my calendar
           </button>
         )}

@@ -2,10 +2,10 @@
 export function BuiltWith({ used }: { used: string[] }) {
   if (used.length === 0) return null;
   return (
-    <aside aria-label="Built with Sarvam" className="text-sm text-text-secondary">
-      <h2 className="font-heading text-base font-bold text-text">Built with Sarvam</h2>
-      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-        {used.map((name) => <li key={name}>{name}</li>)}
+    <aside aria-labelledby="built-with" className="flex flex-wrap items-center gap-2 text-sm">
+      <h2 id="built-with" className="font-body text-sm text-text-secondary">Built with Sarvam</h2>
+      <ul className="flex flex-wrap gap-2">
+        {used.map((name) => <li key={name} className="rounded-md bg-soft px-2 py-0.5 font-bold text-highlight">{name}</li>)}
       </ul>
     </aside>
   );

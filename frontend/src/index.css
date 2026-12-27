@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* Tall enough for the recorded run beside the question on Home. */
+@custom-variant tall (@media (min-height: 641px));
+
 @layer base {
   /* Sizes are in rem, so they follow the text size set in the browser or the system. */
   html { font-size: 100%; }
@@ -9,8 +12,42 @@
     html { font: -apple-system-body; }
   }
   html { background: var(--color-page); color: var(--color-text); font-family: var(--font-body); }
-  body { min-height: 100dvh; margin: 0; font-size: 1.0625rem; line-height: 1.55; }
-  h1, h2, h3 { font-family: var(--font-heading); line-height: 1.1; }
+  body { min-height: 100dvh; margin: 0; font-size: 1.0625rem; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-heading); line-height: 1.1; text-wrap: balance; }
+  button, summary, label[for] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--color-highlight); outline-offset: 3px; border-radius: 6px; }
-  ::selection { background: var(--color-highlight); color: var(--color-on-primary); }
+  .bg-dawn :focus-visible { outline-color: var(--color-on-dawn); }
+  .bg-dawn .bg-card :focus-visible { outline-color: var(--color-highlight); }
+  ::selection { background: var(--color-highlight); color: var(--color-on-highlight); }
 }
+
+@layer components {
+  .bg-dawn { background: var(--dawn); color: var(--color-on-dawn); }
+  .card { background: var(--color-card); border: 1px solid var(--color-card-border); border-radius: 1rem; box-shadow: var(--lift); }
+  .btn {
+    display: inline-flex; min-height: 3rem; align-items: center; justify-content: center; gap: 0.5rem;
+    border-radius: 0.75rem; padding: 0.5rem 1.25rem; font-family: var(--font-heading); font-size: 1.125rem; font-weight: 700; line-height: 1.2;
+  }
+  .btn:disabled { opacity: 0.5; }
+  .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+  .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-on-primary)); }
+  .btn-outline { background: var(--color-card); color: var(--color-text); border: 1.5px solid var(--color-field); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--color-highlight); color: var(--color-highlight); }
+  .link { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--color-highlight); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .field { width: 100%; border: 1.5px solid var(--color-field); border-radius: 0.75rem; background: var(--color-card); color: var(--color-text); padding: 0.6rem 0.85rem; font-size: 1.125rem; }
+  .field::placeholder { color: var(--color-text-secondary); }
+  .choice { display: inline-flex; min-height: 2.75rem; cursor: pointer; align-items: center; gap: 0.4rem; border: 1.5px solid var(--color-field); border-radius: 0.75rem; background: var(--color-card); padding: 0.35rem 0.9rem; }
+  .choice:hover { border-color: var(--color-highlight); }
+  .choice:has(:checked) { background: var(--color-highlight); border-color: var(--color-highlight); color: var(--color-on-highlight); font-weight: 700; }
+  .choice:has(:focus-visible) { outline: 3px solid var(--color-highlight); outline-offset: 3px; }
+}
+
+/* One entrance per screen: the cards on the dawn panel rise in order. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--n, 0) * 90ms); }
+  .rise > :nth-child(2) { --n: 1; } .rise > :nth-child(3) { --n: 2; } .rise > :nth-child(4) { --n: 3; }
+  .rise > :nth-child(5) { --n: 4; } .rise > :nth-child(6) { --n: 5; } .rise > :nth-child(7) { --n: 6; }
+  .spin { animation: spin 1s linear infinite; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }

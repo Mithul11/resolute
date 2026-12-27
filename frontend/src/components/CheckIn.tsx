@@ -96,32 +96,37 @@ export function CheckIn(props: {
   }
 
   return (
-    <section aria-labelledby="now-title" aria-live="polite" className="rounded-2xl border-2 border-highlight bg-card p-5 sm:p-7">
-      <h2 id="now-title" className="text-2xl font-bold">{small ? "Try this first" : `Step ${step.n} now`}</h2>
+    <section aria-labelledby="now-title" aria-live="polite" className="bg-dawn rounded-2xl p-5 sm:p-6">
+      <div className="flex gap-1.5" role="img" aria-label={`Step ${step.n} of ${props.steps.length}`}>
+        {props.steps.map((s) => (
+          <span key={s.n} className={`h-2 flex-1 rounded-full ${s.n < step.n ? "bg-on-dawn" : s.n === step.n ? "bg-primary" : "bg-on-dawn/25"}`} />
+        ))}
+      </div>
+      <h2 id="now-title" className="mt-4 text-lg font-bold text-on-dawn-soft">{small ? "Try this first" : `Step ${step.n} of ${props.steps.length}, ${step.minutes} minutes`}</h2>
       {small ? (
         <>
-          <p className="mt-2 text-xl">{small.step.text}</p>
-          <p className="mt-1 text-text-secondary">
+          <p className="mt-2 font-heading text-2xl font-bold leading-tight">{small.step.text}</p>
+          <p className="mt-2 text-on-dawn-soft">
             {small.step.minutes} minutes.{" "}
             {small.how === "template" ? "A simple fixed step, because the model's ones didn't pass code's checks." : "Code checked it: 5 minutes or less, and kind."}
           </p>
           {small.recordedFor && (
-            <p className="mt-1 text-sm text-text-secondary">Recorded for a different step: <q>{small.recordedFor}</q></p>
+            <p className="mt-1 text-sm text-on-dawn-soft">Recorded for a different step: <q>{small.recordedFor}</q></p>
           )}
         </>
       ) : (
-        <p className="mt-2 text-xl">{step.text}</p>
+        <p className="mt-2 font-heading text-2xl font-bold leading-tight sm:text-3xl">{step.text}</p>
       )}
 
       {!stuck && (
         <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={() => void done()} disabled={busy !== null}
-            className="min-h-12 rounded-full bg-primary px-6 font-heading text-lg font-bold text-on-primary disabled:opacity-50">
+            className="btn btn-primary flex-1">
             {busy === "done" ? "Saving…" : "Done"}
           </button>
           {!small && (
             <button type="button" onClick={() => setStuck(true)} disabled={busy !== null}
-              className="min-h-12 rounded-full border-2 border-text px-6 font-heading text-lg font-bold disabled:opacity-50">
+              className="btn btn-outline flex-1">
               I'm stuck
             </button>
           )}
@@ -129,31 +134,31 @@ export function CheckIn(props: {
       )}
 
       {stuck && (
-        <form className="mt-5" onSubmit={(e) => { e.preventDefault(); void smaller(); }}>
+        <form className="card mt-5 p-4 text-text" onSubmit={(e) => { e.preventDefault(); void smaller(); }}>
           <label htmlFor="stuck-reason" className="font-heading text-lg font-bold">What's in the way? (optional)</label>
           <textarea id="stuck-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2}
             placeholder="I don't know how to begin."
-            className="mt-2 block w-full resize-none rounded-xl border border-card-border bg-page/50 p-3 text-text placeholder:text-text-secondary/70" />
+            className="field mt-2 block resize-none" />
           {heard && <p className="mt-1 text-sm text-text-secondary">This is what we heard. Fix it if it's wrong before you send it.</p>}
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button type="submit" disabled={busy !== null || recording}
-              className="min-h-12 rounded-full bg-primary px-6 font-heading text-lg font-bold text-on-primary disabled:opacity-50">
+              className="btn btn-primary">
               {busy === "stuck" ? "Finding a smaller step…" : "Give me a smaller step"}
             </button>
             {!props.sample && (
               <button type="button" onClick={() => void toggleMic()} disabled={busy !== null} aria-pressed={recording}
-                className="min-h-12 rounded-full border-2 border-text px-5 font-heading font-bold disabled:opacity-50">
+                className="btn btn-outline">
                 {recording ? "Stop and write it down" : busy === "hear" ? "Listening…" : "Say it instead"}
               </button>
             )}
             <button type="button" onClick={() => { rec.current?.cancel(); rec.current = null; setRecording(false); setStuck(false); }}
-              className="underline underline-offset-4">Cancel</button>
+              className="link">Cancel</button>
           </div>
         </form>
       )}
 
       {error && (
-        <p role="alert" className="mt-4 rounded-xl border border-failed p-3">
+        <p role="alert" className="mt-4 rounded-xl border border-failed bg-failed-soft p-3 text-text">
           <span className="font-bold text-failed">Couldn't do that. </span>{error}
         </p>
       )}
