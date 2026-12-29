@@ -11,7 +11,7 @@
   @supports (font: -apple-system-body) {
     html { font: -apple-system-body; }
   }
-  html { background: var(--color-page); color: var(--color-text); font-family: var(--font-body); }
+  html { color-scheme: dark; background: var(--color-page); color: var(--color-text); font-family: var(--font-body); }
   body { min-height: 100dvh; margin: 0; font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-heading); line-height: 1.1; text-wrap: balance; }
   button, summary, label[for] { cursor: pointer; }
@@ -30,7 +30,7 @@
     display: inline-flex; min-height: 3rem; align-items: center; justify-content: center; gap: 0.5rem;
     border-radius: 0.75rem; padding: 0.5rem 1.25rem; font-family: var(--font-heading); font-size: 1.125rem; font-weight: 700; line-height: 1.2;
   }
-  .btn:disabled { opacity: 0.5; }
+  .btn:disabled { background: var(--color-soft); color: var(--color-text-secondary); border: 1.5px dashed var(--color-field); }
   .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
   .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-on-primary)); }
   .btn-outline { background: var(--color-card); color: var(--color-text); border: 1.5px solid var(--color-field); }
@@ -38,6 +38,11 @@
   .link { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--color-highlight); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .field { width: 100%; border: 1.5px solid var(--color-field); border-radius: 0.75rem; background: var(--color-card); color: var(--color-text); padding: 0.6rem 0.85rem; font-size: 1.125rem; }
   .field::placeholder { color: var(--color-text-secondary); }
+  .slider { appearance: none; background: transparent; cursor: pointer; }
+  .slider::-webkit-slider-runnable-track { height: 0.5rem; border-radius: 1rem; background: var(--color-field); }
+  .slider::-moz-range-track { height: 0.5rem; border-radius: 1rem; background: var(--color-field); }
+  .slider::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; margin-top: -0.625rem; border-radius: 50%; background: var(--color-highlight); border: 4px solid var(--color-card); box-shadow: 0 0 0 2px var(--color-highlight); }
+  .slider::-moz-range-thumb { box-sizing: border-box; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--color-highlight); border: 4px solid var(--color-card); box-shadow: 0 0 0 2px var(--color-highlight); }
   /* The file area: click it, or drop a file on it. */
   .drop { display: flex; min-height: 9rem; cursor: pointer; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem;
     border: 2px dashed var(--color-highlight); border-radius: 1rem; background: var(--color-soft); padding: 1.25rem; text-align: center; }

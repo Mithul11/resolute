@@ -21,7 +21,7 @@ export function RecordedRun() {
           </li>
         </ul>
         <div className="card mr-10 grid grid-cols-[auto_1fr] items-center gap-4 p-4">
-          <span className="rounded-xl bg-soft px-3 py-2 text-center font-heading font-extrabold leading-none text-highlight">
+          <span className="rounded-xl bg-primary px-3 py-2 text-center font-heading font-extrabold leading-none text-on-primary">
             <span className="block text-3xl">{steps[0].minutes}</span>min
           </span>
           <span>

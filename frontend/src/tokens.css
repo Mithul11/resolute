@@ -3,26 +3,26 @@
  * No colour value may appear anywhere else in the frontend.
  *
  * The look: night turning to morning, because every plan here starts today. Home is all
- * dawn; other screens open with a night band, then white cards and one dawn panel.
+ * dawn; other screens open with a night band, then indigo cards and one dawn panel.
  *
  * Contrast (WCAG), measured by scripts in the usability check:
  *   small text needs 4.5:1, large text and control edges need 3:1.
- * On the dawn panel, text sits on its night half, or on a white card.
+ * On the dawn panel, text sits on its night half, or on a card.
  */
 
 @theme {
   /* surfaces */
-  --color-page: #F6F6FD;
-  --color-card: #FFFFFF;
-  --color-soft: #ECEBFC;        /* tinted areas inside a card */
-  --color-card-border: #D9DAEE; /* decorative */
-  --color-field: #7F81AE;       /* edges of inputs and outlined controls */
+  --color-page: #2A2A8C;        /* where the night band ends, so they join */
+  --color-card: #1D1E54;
+  --color-soft: #2B2C70;        /* tinted areas inside a card */
+  --color-card-border: #3B3D8C; /* decorative */
+  --color-field: #8F91DA;       /* edges of inputs and outlined controls */
 
   /* text */
-  --color-text: #16173F;
-  --color-text-secondary: #54567F;
-  --color-highlight: #4B40D1; /* key numbers, links, chosen options, focus outline */
-  --color-on-highlight: #FFFFFF;
+  --color-text: #F7F7FF;
+  --color-text-secondary: #C2C4F0;
+  --color-highlight: #C0B8FF; /* key numbers, links, chosen options, focus outline */
+  --color-on-highlight: #17184A;
 
   /* the one primary button per screen: text is never white */
   --color-primary: #EF7A3A;
@@ -30,14 +30,15 @@
 
   /* on the dawn panel, and on the night band behind the header and titles */
   --color-night: #17184A;
+  --color-brand: #4B40D1; /* the logo */
   --color-on-dawn: #FFFFFF;
   --color-on-dawn-soft: #DCDDFB;
 
   /* states: always shown with an icon and a word, never colour alone */
-  --color-verified: #0A7047;
-  --color-verified-soft: #DDF4E8;
-  --color-failed: #B5183A;
-  --color-failed-soft: #FCE6EB;
+  --color-verified: #7BE8B6;
+  --color-verified-soft: #14463F;
+  --color-failed: #FFA9B9;
+  --color-failed-soft: #4C1836;
 
   /* type: Baloo 2 and Mukta cover Latin and Devanagari, with Tamil fallbacks */
   --font-heading: "Baloo 2", "Baloo Thambi 2", system-ui, sans-serif;
@@ -50,5 +51,5 @@
     radial-gradient(80% 80% at 45% 130%, #A05BE8 0%, transparent 66%),
     linear-gradient(170deg, #17184A 0%, #2A2A8C 52%, #4B40D1 100%);
   --night: linear-gradient(180deg, #17184A 0%, #2A2A8C 100%);
-  --lift: 0 1px 2px rgb(22 23 63 / 0.06), 0 8px 24px -12px rgb(22 23 63 / 0.18);
+  --lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
 }

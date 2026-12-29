@@ -10,6 +10,7 @@ const IDLE_MS = 10 * 60_000; // it can fall asleep after 15 minutes without visi
 
 let waking = false;
 let lastAnswer = 0;
+let noServer = false; // the host itself says there is nothing at /api
 let waiting: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 
@@ -33,6 +34,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 async function healthy(): Promise<boolean> {
   try {
     const response = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(TRY_MS) });
+    noServer = response.status === 404;
     return response.ok && (await response.json()).ok === true; // the host's loading page isn't JSON
   } catch {
     return false;
@@ -42,12 +44,15 @@ async function healthy(): Promise<boolean> {
 async function wait(): Promise<boolean> {
   const end = Date.now() + GIVE_UP_MS;
   const slow = setTimeout(() => setWaking(true), SLOW_MS);
+  let missing = 0;
   try {
     while (Date.now() < end) {
       if (await healthy()) {
         lastAnswer = Date.now();
         return true;
       }
+      missing = noServer ? missing + 1 : 0;
+      if (missing >= 2) return false; // a sleeping server never answers "not found"
       if (!navigator.onLine) return false; // the visitor is offline, not the server
       setWaking(true);
       await pause(PAUSE_MS);
@@ -73,18 +78,20 @@ function fromHost(response: Response): boolean {
 }
 
 const UNREACHABLE = "Resolute can't be reached. Check your connection and try again.";
+const NO_SERVER = "This copy of Resolute isn't connected to its server, so only the sample works here.";
+const unreachable = () => new Error(noServer ? NO_SERVER : UNREACHABLE);
 const DROPPED = "That didn't go through, but Resolute is running now. Try again.";
 
 // fetch for /api. A request is sent again only if that can't do the same work twice.
 export async function reach(path: string, init?: RequestInit): Promise<Response> {
-  if (Date.now() - lastAnswer > IDLE_MS && !(await untilAwake())) throw new Error(UNREACHABLE);
+  if (Date.now() - lastAnswer > IDLE_MS && !(await untilAwake())) throw unreachable();
   for (let attempt = 0; ; attempt++) {
     const response = await fetch(path, { credentials: "same-origin", ...init }).catch(() => null);
     if (response && !fromHost(response)) {
       lastAnswer = Date.now();
       return response;
     }
-    if (!(await untilAwake())) throw new Error(UNREACHABLE);
+    if (!(await untilAwake())) throw unreachable();
     // A loading page or 503 means the app never got the request; otherwise it may have.
     const neverArrived = response !== null && (response.ok || response.status === 503);
     const repeatable = !init?.method || init.method === "GET";

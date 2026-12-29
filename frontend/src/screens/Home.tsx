@@ -4,6 +4,7 @@ import { MAX_SECONDS, type Recording, startRecording } from "../recorder";
 import type { Run } from "../run";
 import { RecordedRun } from "../components/RecordedRun";
 import { Problem } from "../components/Shell";
+import { useWaking } from "../waking";
 
 type Mic = "idle" | "recording" | "sending";
 
@@ -18,6 +19,7 @@ export function Home(props: {
 }) {
   // While the server is waking, the note box is already there: sending a note waits for it.
   const on = (name: string) => (props.features ? props.features.features[name] === true : name === "speak" && !props.featuresError);
+  const waking = useWaking();
   const [mic, setMic] = useState<Mic>("idle");
   const [seconds, setSeconds] = useState(0);
   const [text, setText] = useState("");
@@ -135,7 +137,7 @@ export function Home(props: {
               </button>
               <p id="mic-status" aria-live="polite" className="max-w-[8rem] text-center text-sm leading-snug tall:lg:max-w-none tall:lg:text-left tall:lg:text-lg">
                 {mic === "recording" ? `Recording. ${left} seconds left. Tap to send.`
-                  : mic === "sending" ? "Listening to what you said…"
+                  : mic === "sending" ? (waking ? "Waiting for the server to start…" : "Listening to what you said…")
                   : `Tap and talk, up to ${MAX_SECONDS} seconds.`}
               </p>
             </div>
@@ -171,7 +173,7 @@ export function Home(props: {
       )}
 
       {error && <div className="text-text"><Problem>{error}</Problem></div>}
-      {props.featuresError && <div className="text-text"><Problem>{props.featuresError} You can still look around with the sample data.</Problem></div>}
+      {props.featuresError && <div className="text-text"><Problem>{props.featuresError} Try the sample data below.</Problem></div>}
 
       <div className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-4">
         {on("task_sheet") && (

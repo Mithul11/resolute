@@ -36,9 +36,9 @@ export function Shell(props: { screen: Screen; hasPlan: boolean; money: boolean;
 function Mark() {
   return (
     <svg aria-hidden="true" viewBox="0 0 28 28" className="size-7">
-      <rect width="28" height="28" rx="8" className="fill-highlight" />
+      <rect width="28" height="28" rx="8" className="fill-brand" />
       <path d="M7 18a7 7 0 0 1 14 0z" className="fill-primary" />
-      <path d="M5 20.5h18" strokeWidth="2" strokeLinecap="round" className="stroke-on-highlight" />
+      <path d="M5 20.5h18" strokeWidth="2" strokeLinecap="round" className="stroke-on-dawn" />
     </svg>
   );
 }

@@ -111,7 +111,7 @@ export function MoneySetup(props: {
                       <input type="range" min={0} max={Math.floor(Number(c.max_cut) / step) * step} step={step} value={chosen}
                         aria-label={c.category} aria-valuetext={chosen ? `${inr(String(chosen))} less a month` : "No change"}
                         onChange={(e) => setCuts((all) => ({ ...all, [c.category]: Number(e.target.value) }))}
-                        className="mt-1 h-11 w-full accent-highlight" />
+                        className="slider mt-1 h-11 w-full" />
                     </label>
                   );
                 })}
