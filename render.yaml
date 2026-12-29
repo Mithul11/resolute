@@ -1,0 +1,18 @@
+# Render reads this file to create the app: https://render.com/docs/blueprint-spec
+# One Docker service serves the screens and the API on one address.
+services:
+  - type: web
+    name: resolute-buddy
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false # Render asks for it; it is never kept in this repository
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "true"

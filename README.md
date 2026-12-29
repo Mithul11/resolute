@@ -126,6 +126,10 @@ Add `--break-search` to make the price search fail on purpose and watch the run 
 
 ## Deployment
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Mithul11/resolute)
+
+The button reads [`render.yaml`](render.yaml) and asks for your Sarvam and Tavily keys. It sets up no database, so saved money plans are lost when the server restarts, unless you add `DATABASE_URL`.
+
 The [`Dockerfile`](Dockerfile) builds the frontend, and FastAPI serves it with the API on one address. The host sets these variables; nothing secret goes into the image:
 
 | Variable | |
