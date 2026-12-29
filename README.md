@@ -18,7 +18,9 @@ Say what's on your mind. Get a plan whose first step takes 10 minutes or less.
 
 ![The Resolute home screen: a microphone, a box for typing, and a recorded example of a note becoming a plan](docs/images/home.png)
 
-> **Status:** built for the Sarvam Year-End Hackathon, December 2026. The web app runs locally with three screens: Home, Plan and Money. The live link and demo video are coming soon.
+> **Status:** built for the Sarvam Year-End Hackathon, December 2026. It has three screens: Home, Plan and Money.
+>
+> **Try it live: https://resolute-buddy.onrender.com** (no sign-up). It runs on a free server that sleeps when nobody is using it, so the first visit can take a minute. The demo video is coming soon.
 
 ## The problem
 
@@ -149,7 +151,7 @@ uv run pytest -q                          # no internet calls, no real database
 uv run python scripts/check_expected.py   # the sample money numbers still match
 ```
 
-On 29 December 2026, 866 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
+On 29 December 2026, 870 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
 
 ## Privacy
 

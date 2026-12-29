@@ -25,11 +25,16 @@ def read_env_file(path: Path) -> dict[str, str]:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]
-        values[key.strip()] = value
+        values[key.strip()] = clean(value)
     return values
+
+
+def clean(value: str) -> str:
+    """Drop the spaces, line breaks and quotes that come along when a value is pasted."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        value = value[1:-1].strip()
+    return value
 
 
 class Settings(BaseModel):
@@ -102,7 +107,9 @@ def load_settings(env_file: Path = ENV_FILE) -> Settings:
     for field in Settings.model_fields:
         key = field.upper()
         if key in os.environ:
-            data[field] = os.environ[key]
+            # A host's form keeps whatever was pasted, and a key ending in a line break
+            # can't be sent as a header.
+            data[field] = clean(os.environ[key].strip().removeprefix(f"{key}="))
         elif key in file_values:
             data[field] = file_values[key]
     return Settings(**data)
