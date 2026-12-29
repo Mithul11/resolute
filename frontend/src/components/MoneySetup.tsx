@@ -1,14 +1,12 @@
 import { useRef, useState } from "react";
 import { ApiError } from "../api";
 import { inr, moneyApi, type Preview } from "../money";
-import { Steps } from "./Shell";
 
 // The goal, the statement, and what the visitor is willing to cut. Every total is the server's.
 export function MoneySetup(props: {
   goal: string;
   onStarted: (id: string) => void;
   onSavedRun: () => void;
-  lastRun: string | null; // this browser's last money plan
 }) {
   const [goal, setGoal] = useState(props.goal);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -17,8 +15,9 @@ export function MoneySetup(props: {
   const picker = useRef<HTMLInputElement>(null);
   const [cuts, setCuts] = useState<Record<string, number>>({});
   const [unused, setUnused] = useState<string[]>([]);
+  const [over, setOver] = useState(false); // a file is being dragged over the area
   const [busy, setBusy] = useState<"sample" | "file" | "start" | null>(null);
-  const [error, setError] = useState<{ text: string; limit: boolean } | null>(null);
+  const [error, setError] = useState<{ text: string; limit: boolean; file: boolean } | null>(null);
 
   async function attempt(what: "sample" | "file" | "start", work: () => Promise<void>) {
     setBusy(what);
@@ -26,7 +25,7 @@ export function MoneySetup(props: {
     try {
       await work();
     } catch (e) {
-      setError(e instanceof ApiError ? { text: e.message, limit: e.status === 429 } : { text: "Try again.", limit: false });
+      setError(e instanceof ApiError ? { text: e.message, limit: e.status === 429, file: what === "file" } : { text: "Try again.", limit: false, file: what === "file" });
     } finally {
       setBusy(null);
     }
@@ -40,22 +39,18 @@ export function MoneySetup(props: {
     setUnused([]);
   });
 
+  function pick(own: File | undefined) {
+    if (own) void read(own).finally(() => { if (picker.current) picker.current.value = ""; });
+  }
+
+  const missing = [!goal.trim() && "say what you want", !preview && "add a statement"].filter(Boolean).join(" and ");
   const start = () => attempt("start", async () => {
     const chosen = Object.fromEntries(Object.entries(cuts).filter(([, amount]) => amount > 0));
     props.onStarted((await moneyApi.start(goal.trim(), chosen, unused, file)).id);
   });
 
   return (
-    <form className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-      <div className="lg:col-span-2">
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl">What are you saving for?</h1>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6">
-          <Steps names={["Set up", "Approve", "Results"]} now={0} />
-          {props.lastRun && (
-            <button type="button" className="link" onClick={() => props.onStarted(props.lastRun!)}>Open my last money plan</button>
-          )}
-        </div>
-      </div>
+    <form className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]" onSubmit={(e) => { e.preventDefault(); void start(); }}>
       <div className="card p-5 sm:p-7 lg:col-start-1">
         <label htmlFor="goal" className="block font-heading text-2xl font-bold">Say what it is and what it costs</label>
         <input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={300} required
@@ -69,32 +64,38 @@ export function MoneySetup(props: {
           The file isn't kept. Its transactions are saved with this run, with personal details removed, and none is
           sent to a language model.
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div>
+            <input ref={picker} id="statement" type="file" accept=".csv,text/csv" disabled={busy !== null} className="peer sr-only"
+              onChange={(e) => pick(e.target.files?.[0])} />
+            <label htmlFor="statement" data-over={over}
+              onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+              onDrop={(e) => { e.preventDefault(); setOver(false); if (busy === null) pick(e.dataTransfer.files[0]); }}
+              className="drop h-full peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-highlight">
+              <span className="font-heading text-xl font-bold text-highlight">{busy === "file" ? "Reading your statement…" : "Upload my statement"}</span>
+              <span>Choose your bank's CSV file, or drop it here</span>
+              <span className="text-sm text-text-secondary">One whole month or more, up to 2 MB</span>
+            </label>
+          </div>
           <button type="button" onClick={() => void read(null)} disabled={busy !== null}
-            className="btn btn-outline">
-            {busy === "sample" ? "Reading the statement…" : "Use the sample statement"}
+            className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] border-field p-4 text-center hover:border-highlight disabled:opacity-60">
+            <span className="font-heading text-xl font-bold">{busy === "sample" ? "Reading the statement…" : "Use the sample statement"}</span>
+            <span className="text-sm text-text-secondary">Made up, so you can try it now</span>
           </button>
-          <input ref={picker} id="statement" type="file" accept=".csv,text/csv" disabled={busy !== null} className="peer sr-only"
-            onChange={(e) => {
-              const own = e.target.files?.[0];
-              if (own) void read(own).finally(() => { if (picker.current) picker.current.value = ""; });
-            }} />
-          <label htmlFor="statement"
-            className="link peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-highlight">
-            {busy === "file" ? "Reading your statement…" : "Use my own (CSV)"}
-          </label>
         </div>
-        <p className="mt-2 text-sm text-text-secondary">
-          Your own file needs the columns date, description, debit and credit. Up to 2 MB.
-        </p>
+        {error?.file && <Failed error={error} />}
         {preview && (
-          <p className="mt-3 break-words text-sm text-highlight">
-            {file ? `Your statement: ${file.name}` : "This is a made-up statement, not a real person's."}
+          <p role="status" className="mt-4 break-words rounded-xl bg-verified-soft p-3">
+            <span className="font-bold text-verified"><span aria-hidden="true">✓ </span>Read {preview.transactions} transactions</span>{" "}
+            from {file ? file.name : "the sample statement, which is not a real person's"}.
           </p>
         )}
 
         {preview && (
           <>
+            {preview.cuts.length === 0 && preview.subscriptions.length === 0 && (
+              <p className="mt-4 text-text-secondary">Code found no food delivery, shopping, entertainment or subscriptions to cut. You can still make the plan.</p>
+            )}
             {preview.cuts.length > 0 && (
               <fieldset className="mt-6 space-y-5">
                 <legend className="font-heading text-xl font-bold">What could you spend less on?</legend>
@@ -135,18 +136,9 @@ export function MoneySetup(props: {
         )}
       </section>
 
-      {error && (
-        <div role="alert" className="rounded-xl border border-failed bg-failed-soft p-4 lg:col-start-1">
-          <p><span className="font-bold text-failed"><span aria-hidden="true">✕ </span>Couldn't do that. </span>{error.text}</p>
-          {error.limit && (
-            <button type="button" onClick={props.onSavedRun} className="link">
-              See a saved real run
-            </button>
-          )}
-        </div>
-      )}
+      {error && !error.file && <div className="lg:col-start-1"><Failed error={error} onSavedRun={props.onSavedRun} /></div>}
 
-      <div className="bg-dawn rounded-2xl p-5 sm:p-6 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-2">
+      <div className="bg-dawn rounded-2xl p-5 sm:p-6 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1">
         <h2 className="text-2xl font-bold">Your month</h2>
         {preview ? (
           <>
@@ -164,7 +156,17 @@ export function MoneySetup(props: {
         <button type="submit" disabled={!goal.trim() || !preview || busy !== null} className="btn btn-primary mt-4 w-full">
           {busy === "start" ? "Starting…" : "Make my money plan"}
         </button>
+        {missing && <p className="mt-2 rounded-lg bg-night px-3 py-2 text-sm text-on-dawn">Next: {missing}.</p>}
       </div>
     </form>
+  );
+}
+
+function Failed({ error, onSavedRun }: { error: { text: string; limit: boolean }; onSavedRun?: () => void }) {
+  return (
+    <div role="alert" className="mt-4 rounded-xl border border-failed bg-failed-soft p-4">
+      <p><span className="font-bold text-failed"><span aria-hidden="true">✕ </span>Couldn't do that. </span>{error.text}</p>
+      {error.limit && onSavedRun && <button type="button" onClick={onSavedRun} className="link">See a saved real run</button>}
+    </div>
   );
 }

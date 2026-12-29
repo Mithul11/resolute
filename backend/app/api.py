@@ -31,13 +31,14 @@ from app.alerts_api import alerts_router
 from app.buddy_api import buddy_router
 from app.config import Settings
 from app.db import UNFINISHED, Store
-from app.finance import FLEXIBLE, analyze_spending, cut_limits
+from app.finance import FLEXIBLE, FinanceError, analyze_spending, cut_limits
 from app.graph import ev
 from app.limits import Limits, network_key
 from app.listen_api import listen_router
 from app.runner import LIMIT_STEP, Runner
 from app.sarvam import SarvamError
 from app.statement import StatementError, read_statement
+from app.statement_format import FormatError
 from app.tools import Choices
 from app.verify import count_data_rows
 from app.views import run_view
@@ -82,9 +83,13 @@ class Runs:
 def preview(data: bytes) -> dict:
     """What Home needs to offer cuts: code-calculated totals. Nothing is stored."""
     txs = read_statement(data)
-    s = analyze_spending(txs)
+    try:
+        s = analyze_spending(txs)
+    except FinanceError as exc:
+        raise StatementError(f"{exc} It should cover a whole month, from the first week to the last.") from None
     limits = cut_limits(s.monthly_by_category, [])
     return {  # money as exact strings, as in every other reply
+        "transactions": len(txs), "months": s.full_months,
         "monthly_income": str(s.monthly_income), "monthly_spend": str(s.monthly_spend),
         "monthly_surplus": str(s.monthly_surplus),
         "cuts": [{"category": c, "monthly": str(s.monthly_by_category[c]), "max_cut": str(limits[c])}
@@ -118,7 +123,11 @@ async def _read_upload(file: UploadFile) -> bytes:
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "The file is over 2 MB.")
-    if count_data_rows(data) > MAX_ROWS:
+    try:
+        rows = count_data_rows(data)
+    except FormatError:
+        return data  # reading it gives the full message
+    if rows > MAX_ROWS:
         raise HTTPException(413, f"The file has over {MAX_ROWS:,} rows.")
     return data
 

@@ -11,8 +11,8 @@ export function Shell(props: { screen: Screen; hasPlan: boolean; money: boolean;
   ];
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-card-border bg-page/95 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-8">
+      <header className="on-header sticky top-0 z-10 bg-night text-on-dawn">
+        <div className="mx-auto flex h-14 w-full max-w-[92rem] items-center justify-between gap-2 px-4 sm:px-8">
           <button type="button" onClick={() => props.onGo("home")} className="flex min-h-11 items-center gap-2 font-heading text-2xl font-extrabold">
             <Mark />
             <span className="max-[21rem]:sr-only">Resolute</span>
@@ -20,7 +20,7 @@ export function Shell(props: { screen: Screen; hasPlan: boolean; money: boolean;
           <nav aria-label="Main" className="flex sm:gap-2">
             {tabs.map(([to, label]) => (
               <button key={to} type="button" onClick={() => props.onGo(to)} aria-current={props.screen === to ? "page" : undefined}
-                className="min-h-11 rounded-lg px-2.5 font-bold text-text-secondary hover:text-text aria-[current=page]:bg-soft aria-[current=page]:text-highlight sm:px-4">
+                className="min-h-11 rounded-lg px-2.5 font-bold text-on-dawn-soft hover:text-on-dawn aria-[current=page]:bg-on-dawn/15 aria-[current=page]:text-on-dawn sm:px-4">
                 {label}
               </button>
             ))}
@@ -43,11 +43,22 @@ function Mark() {
   );
 }
 
-// The page's width and spacing, shared by Plan and Money.
-export function Page({ children }: { children: ReactNode }) {
+// The night band with the title, then the cards. Shared by Plan and Money.
+export function Page({ title, now, steps, aside, children }: {
+  title: string; steps?: string[]; now?: number; aside?: ReactNode; children: ReactNode;
+}) {
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 pb-16 pt-6 outline-none sm:px-8 sm:pt-10">
-      {children}
+    <main id="main" tabIndex={-1} className="flex-1 outline-none">
+      <div className="on-night">
+        <div className="mx-auto flex w-full max-w-[92rem] flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pb-20 pt-6 sm:px-8 sm:pt-10">
+          <div className="min-w-0">
+            <h1 className="break-words text-4xl font-extrabold tracking-tight sm:text-6xl">{title}</h1>
+            {steps && <div className="mt-4"><Steps names={steps} now={now ?? 0} /></div>}
+          </div>
+          {aside}
+        </div>
+      </div>
+      <div className="mx-auto -mt-12 w-full max-w-[92rem] space-y-6 px-4 pb-16 sm:px-8">{children}</div>
     </main>
   );
 }
@@ -58,9 +69,9 @@ export function Steps({ names, now }: { names: string[]; now: number }) {
     <ol aria-label="Progress" className="flex flex-wrap gap-x-5 gap-y-2">
       {names.map((name, n) => (
         <li key={name} aria-current={n === now ? "step" : undefined}
-          className={`flex items-center gap-2 ${n === now ? "font-bold text-highlight" : "text-text-secondary"}`}>
+          className={`flex items-center gap-2 ${n === now ? "font-bold text-on-dawn" : "text-on-dawn-soft"}`}>
           <span aria-hidden="true" className={`grid size-6 place-items-center rounded-md text-sm font-bold ${
-            n < now ? "bg-verified-soft text-verified" : n === now ? "bg-highlight text-on-highlight" : "bg-soft"}`}>
+            n < now ? "bg-verified-soft text-verified" : n === now ? "bg-primary text-on-primary" : "bg-on-dawn/15"}`}>
             {n < now ? "✓" : n + 1}
           </span>
           {name}{n < now && <span className="sr-only"> (done)</span>}

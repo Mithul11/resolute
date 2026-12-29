@@ -16,7 +16,8 @@ export function Home(props: {
   onTrySample: () => void;
   onMoney: () => void;
 }) {
-  const on = (name: string) => props.features?.features[name] === true;
+  // While the server is waking, the note box is already there: sending a note waits for it.
+  const on = (name: string) => (props.features ? props.features.features[name] === true : name === "speak" && !props.featuresError);
   const [mic, setMic] = useState<Mic>("idle");
   const [seconds, setSeconds] = useState(0);
   const [text, setText] = useState("");
@@ -98,8 +99,9 @@ export function Home(props: {
   const micLabel = mic === "recording" ? "Stop and send" : mic === "sending" ? "Listening…" : "Speak";
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-[clamp(0.5rem,2dvh,1.5rem)] px-4 py-[clamp(0.5rem,2dvh,1.75rem)] outline-none sm:px-8">
-      <section aria-labelledby="ask" className="bg-dawn grid gap-10 rounded-2xl px-5 py-[clamp(0.75rem,3.5dvh,3rem)] sm:px-10 tall:lg:grid-cols-[1.1fr_1fr]">
+    <main id="main" tabIndex={-1} className="bg-dawn flex flex-1 outline-none">
+    <div className="mx-auto flex w-full max-w-[92rem] flex-col justify-center gap-[clamp(0.5rem,2.4dvh,2rem)] px-4 py-[clamp(0.5rem,2dvh,2rem)] sm:px-8">
+      <section aria-labelledby="ask" className="grid gap-10 py-[clamp(0.25rem,2dvh,2rem)] tall:lg:grid-cols-[1.1fr_1fr]">
         <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 self-center sm:gap-x-8 tall:lg:grid-cols-1">
           <div>
             <h1 id="ask" className="text-[clamp(1.75rem,min(1rem+5vw,9dvh),5.25rem)] font-extrabold leading-[0.95] tracking-tight">
@@ -144,7 +146,7 @@ export function Home(props: {
 
       {on("speak") && (
         <form onSubmit={(e) => { e.preventDefault(); void sendText(); }}
-          className="card grid gap-2 p-3 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 sm:p-4">
+          className="card grid gap-2 p-3 text-text sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 sm:p-4">
           <label htmlFor="mind-text" className="sr-only">Or type it</label>
           <textarea
             id="mind-text"
@@ -159,11 +161,17 @@ export function Home(props: {
           <button type="submit" disabled={busy !== null || mic !== "idle"} className="btn btn-outline">
             {busy === "text" ? "Making your list…" : "Make my list"}
           </button>
+          {props.features && (
+            <p className="text-xs leading-snug text-text-secondary sm:col-span-2 sm:text-sm">
+              {props.features.notes_privacy} Task sheets are sent to Sarvam as uploaded, so
+              never add a bank statement there.
+            </p>
+          )}
         </form>
       )}
 
-      {error && <Problem>{error}</Problem>}
-      {props.featuresError && <Problem>{props.featuresError} You can still look around with the sample data.</Problem>}
+      {error && <div className="text-text"><Problem>{error}</Problem></div>}
+      {props.featuresError && <div className="text-text"><Problem>{props.featuresError} You can still look around with the sample data.</Problem></div>}
 
       <div className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-4">
         {on("task_sheet") && (
@@ -195,17 +203,12 @@ export function Home(props: {
         </button>
       </div>
 
-      {props.features && (
-        <p className="text-xs leading-snug text-text-secondary sm:text-sm">
-          {props.features.notes_privacy} Task sheets are sent to Sarvam as uploaded, so
-          never add a bank statement there.
-        </p>
-      )}
+    </div>
     </main>
   );
 }
 
-const WAY = "card flex h-full min-h-12 w-full cursor-pointer flex-col justify-center px-3 py-2 text-left text-sm leading-tight hover:border-highlight hover:text-highlight sm:px-5 sm:text-lg";
+const WAY = "card text-text flex h-full min-h-12 w-full cursor-pointer flex-col justify-center px-3 py-2 text-left text-sm leading-tight hover:border-highlight hover:text-highlight sm:px-5 sm:text-lg";
 const HINT = "hidden text-base text-text-secondary sm:block [@media(max-height:620px)]:hidden";
 
 function MicIcon({ recording }: { recording: boolean }) {

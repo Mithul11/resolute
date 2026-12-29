@@ -17,13 +17,14 @@
   button, summary, label[for] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--color-highlight); outline-offset: 3px; border-radius: 6px; }
-  .bg-dawn :focus-visible { outline-color: var(--color-on-dawn); }
-  .bg-dawn .bg-card :focus-visible { outline-color: var(--color-highlight); }
+  .bg-dawn :focus-visible, .on-night :focus-visible, .on-header :focus-visible { outline-color: var(--color-on-dawn); }
+  .bg-dawn .card :focus-visible, .bg-dawn .card:focus-visible { outline-color: var(--color-highlight); }
   ::selection { background: var(--color-highlight); color: var(--color-on-highlight); }
 }
 
 @layer components {
   .bg-dawn { background: var(--dawn); color: var(--color-on-dawn); }
+  .on-night { background: var(--night); color: var(--color-on-dawn); }
   .card { background: var(--color-card); border: 1px solid var(--color-card-border); border-radius: 1rem; box-shadow: var(--lift); }
   .btn {
     display: inline-flex; min-height: 3rem; align-items: center; justify-content: center; gap: 0.5rem;
@@ -37,6 +38,10 @@
   .link { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--color-highlight); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .field { width: 100%; border: 1.5px solid var(--color-field); border-radius: 0.75rem; background: var(--color-card); color: var(--color-text); padding: 0.6rem 0.85rem; font-size: 1.125rem; }
   .field::placeholder { color: var(--color-text-secondary); }
+  /* The file area: click it, or drop a file on it. */
+  .drop { display: flex; min-height: 9rem; cursor: pointer; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem;
+    border: 2px dashed var(--color-highlight); border-radius: 1rem; background: var(--color-soft); padding: 1.25rem; text-align: center; }
+  .drop:hover, .drop[data-over="true"] { border-style: solid; background: color-mix(in srgb, var(--color-soft) 70%, var(--color-card-border)); }
   .choice { display: inline-flex; min-height: 2.75rem; cursor: pointer; align-items: center; gap: 0.4rem; border: 1.5px solid var(--color-field); border-radius: 0.75rem; background: var(--color-card); padding: 0.35rem 0.9rem; }
   .choice:hover { border-color: var(--color-highlight); }
   .choice:has(:checked) { background: var(--color-highlight); border-color: var(--color-highlight); color: var(--color-on-highlight); font-weight: 700; }

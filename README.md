@@ -36,6 +36,7 @@ Resolute makes the first step small, checks every plan with code, and offers a s
 | Pick a task | makes 3 to 5 steps, the first one 10 minutes or less | Sarvam-105B, with Token Factory as the rescue |
 | Reach a "look it up" step | searches the web and brings back short notes with links | Managed Agents |
 | Tap "I'm stuck" and say why | gives one step of 5 minutes or less | Saaras, Sarvam-105B |
+| Add your bank's CSV | reads common bank layouts, and adds up your month in code | none: the file is read by our own code |
 | Pick a money goal | compares three futures, and finds prices with their sources | Sarvam-105B |
 | Tap "Listen" | reads the result aloud | Bulbul, with Mayura for translation |
 
@@ -43,11 +44,11 @@ You can speak a goal in English or 10 Indian languages: Hindi, Bengali, Gujarati
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/look-up.png" alt="A plan with its current step, and notes with links that the look-up found"></td>
+<td width="50%"><img src="docs/images/plan.png" alt="A plan with its current step, a smaller step of 5 minutes, and an offer to look the step up"></td>
 <td width="50%"><img src="docs/images/money.png" alt="Three ways to pay for a 60,000 rupee laptop: change nothing, spend less, or buy now on EMI"></td>
 </tr>
 <tr>
-<td><b>Plan:</b> one step at a time, with notes from a look-up</td>
+<td><b>Plan:</b> one step at a time, and a smaller one when you're stuck</td>
 <td><b>Money:</b> three futures for a goal, from the sample statement</td>
 </tr>
 </table>
@@ -144,7 +145,7 @@ uv run pytest -q                          # no internet calls, no real database
 uv run python scripts/check_expected.py   # the sample money numbers still match
 ```
 
-On 29 December 2026, 850 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
+On 29 December 2026, 866 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
 
 ## Privacy
 
@@ -159,6 +160,7 @@ The full list of what is sent is in [Resolute in detail](docs/DETAILS.md#why-it-
 
 - The app isn't hosted yet, and it hasn't been tested on a real phone.
 - For looked-up notes, code checks links and numbers, not the meaning of a sentence. Open the page before you rely on it.
+- Bank statements must be CSV and cover a whole month. The layouts of HDFC, SBI, ICICI and Kotak were tested with made-up files, not real exports.
 - Many prices come from articles, not shops, and are labelled that way.
 - The EMI rate is an assumption you can change. The comparison is not financial advice.
 - Festival alerts and spending nudges work in the API but aren't on screen yet.

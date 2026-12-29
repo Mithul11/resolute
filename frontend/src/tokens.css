@@ -2,8 +2,8 @@
  * Resolute design tokens: the only place colours, fonts and the dawn are set.
  * No colour value may appear anywhere else in the frontend.
  *
- * The look: a calm light page, dark ink, and one "dawn" panel per screen, night
- * turning to morning, because every plan here starts today.
+ * The look: night turning to morning, because every plan here starts today. Home is all
+ * dawn; other screens open with a night band, then white cards and one dawn panel.
  *
  * Contrast (WCAG), measured by scripts in the usability check:
  *   small text needs 4.5:1, large text and control edges need 3:1.
@@ -28,7 +28,8 @@
   --color-primary: #EF7A3A;
   --color-on-primary: #131313;
 
-  /* on the dawn panel */
+  /* on the dawn panel, and on the night band behind the header and titles */
+  --color-night: #17184A;
   --color-on-dawn: #FFFFFF;
   --color-on-dawn-soft: #DCDDFB;
 
@@ -48,5 +49,6 @@
     radial-gradient(80% 55% at 90% 114%, #FFB067 0%, #EF7A3A 30%, transparent 70%),
     radial-gradient(80% 80% at 45% 130%, #A05BE8 0%, transparent 66%),
     linear-gradient(170deg, #17184A 0%, #2A2A8C 52%, #4B40D1 100%);
+  --night: linear-gradient(180deg, #17184A 0%, #2A2A8C 100%);
   --lift: 0 1px 2px rgb(22 23 63 / 0.06), 0 8px 24px -12px rgb(22 23 63 / 0.18);
 }

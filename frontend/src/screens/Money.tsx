@@ -4,9 +4,11 @@ import { FuturesCard, PricesCard, ProofCard, SummaryCard, WaitingCard } from "..
 import { MoneySetup } from "../components/MoneySetup";
 import { EventLog, latest, Question } from "../components/RunProgress";
 import { RunStages } from "../components/RunStages";
-import { Page, Problem, Steps } from "../components/Shell";
+import { Page, Problem } from "../components/Shell";
 import { lastMoneyRun, forgetMoneyRun } from "../saved";
 import { isFinished, moneyApi, type Reply, type RunEvent, type RunView, type SavedRun, useRun } from "../money";
+
+const STEPS = ["Set up", "Approve", "Results"];
 
 // The Sarvam models this run really called, read from its own events.
 function modelsUsed(events: RunEvent[], spoken: boolean): string[] {
@@ -71,22 +73,14 @@ function LiveRun(props: { id: string; onAgain: (goal: string) => void }) {
   useEffect(() => { if (missing) forgetMoneyRun(); }, [missing]);
   if (missing) {
     return (
-      <>
-        <h1 className="text-4xl font-extrabold">This run isn't here any more</h1>
-        <p>The link may be wrong, or the run is gone.</p>
-        {again}
-      </>
+      <Page title="This run isn't here any more">
+        <div className="card space-y-4 p-5 sm:p-7"><p>The link may be wrong, or the run is gone.</p>{again}</div>
+      </Page>
     );
   }
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <h1 className="break-words text-4xl font-extrabold tracking-tight sm:text-5xl">{view?.goal ?? "Your money plan"}</h1>
-          <div className="mt-3"><Steps names={["Set up", "Approve", "Results"]} now={view?.status === "done" ? 3 : events.some((e) => e.type === "task_started") ? 2 : 1} /></div>
-        </div>
-        <BuiltWith used={modelsUsed(events, spoken)} />
-      </div>
+    <Page title={view?.goal ?? "Your money plan"} steps={STEPS} aside={<BuiltWith used={modelsUsed(events, spoken)} />}
+      now={view?.status === "done" ? 3 : events.some((e) => e.type === "task_started") ? 2 : 1}>
 
       {finished && view.status !== "done" && (
         <div role="status" className="card border-highlight p-5 sm:p-7">
@@ -105,7 +99,7 @@ function LiveRun(props: { id: string; onAgain: (goal: string) => void }) {
       )}
       {(replyError || error) && <Problem>{replyError ?? error}</Problem>}
       {finished && again}
-    </>
+    </Page>
   );
 }
 
@@ -128,24 +122,26 @@ export function Money(props: {
     }
   }
 
+  if (props.runId) return <LiveRun key={props.runId} id={props.runId} onAgain={props.onAgain} />;
+  if (saved) {
+    return (
+      <Page title={saved.view.goal} steps={STEPS} now={3}>
+        <p role="status" className="card p-4">
+          <span className="font-bold text-highlight">Saved run, not live. </span>
+          Today's limit is reached, so this is a real run from{" "}
+          {new Date(saved.saved_at).toLocaleDateString("en-IN", { dateStyle: "long" })}.
+        </p>
+        <Results view={saved.view} events={saved.events} saved />
+      </Page>
+    );
+  }
+  const last = lastMoneyRun();
   return (
-    <Page>
-        {props.runId ? (
-          <LiveRun key={props.runId} id={props.runId} onAgain={props.onAgain} />
-        ) : saved ? (
-          <>
-            <p role="status" className="rounded-xl bg-soft p-4">
-              <span className="font-bold text-highlight">Saved run, not live. </span>
-              Today's limit is reached, so this is a real run from{" "}
-              {new Date(saved.saved_at).toLocaleDateString("en-IN", { dateStyle: "long" })}.
-            </p>
-            <h1 className="text-4xl font-extrabold sm:text-5xl">{saved.view.goal}</h1>
-            <Results view={saved.view} events={saved.events} saved />
-          </>
-        ) : (
-          <MoneySetup goal={props.goal} onStarted={props.onRun} onSavedRun={() => void showSaved()} lastRun={lastMoneyRun()} />
-        )}
-        {error && <Problem>{error}</Problem>}
+    <Page title="What are you saving for?" steps={STEPS} now={0} aside={last && (
+      <button type="button" onClick={() => props.onRun(last)} className="min-h-11 font-bold underline underline-offset-4">Open my last money plan</button>
+    )}>
+      <MoneySetup goal={props.goal} onStarted={props.onRun} onSavedRun={() => void showSaved()} />
+      {error && <Problem>{error}</Problem>}
     </Page>
   );
 }

@@ -55,6 +55,7 @@ resolute/                      the project (git repository)
     │   ├── sarvam.py          talks to the Sarvam language model, with retries
     │   ├── amounts.py         reads money amounts from your own words
     │   ├── statement.py       reads the bank statement CSV, removing personal data as it reads
+    │   ├── statement_format.py finds the table and its columns in different banks' CSV files
     │   ├── redact.py          removes UPI IDs and card, account and phone numbers; names too in statements
     │   ├── categories.py      sorts each payment into a spending category by keyword rules
     │   ├── tools.py           the four tools a plan may use, and their error types

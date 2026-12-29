@@ -21,10 +21,10 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Groceries", ("FRESHMART", "BIGBASKET", "BLINKIT", "DMART", "GROCERY", "GROCERIES",
                    "SUPERMARKET", "KIRANA")),
     ("Subscriptions", ("CINEBOX", "GYMPASS", "NETFLIX", "SPOTIFY", "HOTSTAR", "SUBSCRIPTION")),
-    ("Entertainment", ("BOOKMYSHOW", "PVR", "INOX", "CINEMA", "MOVIE")),
-    ("Shopping", ("SHOPKART", "AMAZON", "FLIPKART", "MYNTRA", "AJIO")),
+    ("Entertainment", ("BOOKMYSHOW", "PVR", "INOX", "CINEMA", "MOVIE", "RESTAURANT", "DINING")),
+    ("Shopping", ("SHOPKART", "AMAZON", "FLIPKART", "MYNTRA", "AJIO", "SHOPPING")),
     ("Transport", ("CITYCAB", "UBER", "OLA", "RAPIDO", "METRO", "PETROL", "FUEL")),
-    ("Bills", ("ELECTRICITY", "MOBILE", "BROADBAND", "DTH", "POSTPAID", "BILL")),
+    ("Bills", ("ELECTRICITY", "MOBILE", "BROADBAND", "RECHARGE", "DTH", "POSTPAID", "BILL")),
     ("Bank charges", ("CHARGE", "CHARGES")),
 )
 

@@ -18,8 +18,6 @@ caught here instead of being repeated:
 
 from __future__ import annotations
 
-import csv
-import io
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -31,6 +29,7 @@ from app.amounts import normalise, parse_money
 from app.finance import WAIT_ASSUMPTION, Futures, FuturesInput, SpendingSummary
 from app.narrate import format_inr
 from app.statement import Transaction
+from app.statement_format import find_table
 
 PAISA = Decimal("0.01")
 ZERO = Decimal("0")
@@ -48,9 +47,9 @@ def _check(name: str, ok: bool, detail: str) -> CheckResult:
 
 
 def count_data_rows(data: bytes) -> int:
-    """Rows after the header that have any non-blank cell."""
-    rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
-    return sum(1 for row in rows[1:] if any(cell.strip() for cell in row))
+    """Rows after the header, without opening balances and totals."""
+    table = find_table(data)
+    return sum(1 for _, row in table.rows if not table.is_note(row))
 
 
 # ---------- analyze_spending ----------

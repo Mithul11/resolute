@@ -4,7 +4,7 @@ import { BuiltWith } from "../components/BuiltWith";
 import { CheckIn } from "../components/CheckIn";
 import { ConfirmCard } from "../components/ConfirmCard";
 import { LookItUp } from "../components/LookItUp";
-import { Page, Problem, Steps } from "../components/Shell";
+import { Page, Problem } from "../components/Shell";
 import { StepsCard } from "../components/StepsCard";
 import type { Run } from "../run";
 import { loadPlan, type Row, savePlan, type Target } from "../saved";
@@ -136,17 +136,11 @@ export function Plan(props: {
   );
 
   return (
-    <Page>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div>
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-            {!confirmed ? "Did we get this right?" : working ? "One step at a time" : plan ? "Your plan" : "Which one first?"}
-          </h1>
-          <div className="mt-3"><Steps names={["Check", "Plan", "Do"]} now={!confirmed ? 0 : plan && approved ? 2 : 1} /></div>
-        </div>
-        <BuiltWith used={run.used} />
-      </div>
-
+    <Page
+      title={!confirmed ? "Did we get this right?" : working ? "One step at a time" : plan ? "Your plan" : "Which one first?"}
+      steps={["Check", "Plan", "Do"]} now={!confirmed ? 0 : plan && approved ? 2 : 1}
+      aside={<BuiltWith used={run.used} />}
+    >
       {!confirmed && run.mind && (
         <ConfirmCard
           id="list"

@@ -5,6 +5,8 @@ import { ApiError, call, form, json } from "./api";
 import { untilAwake } from "./waking";
 
 export interface Preview {
+  transactions: number;
+  months: string[]; // the whole months it covers, as YYYY-MM
   monthly_income: string;
   monthly_spend: string;
   monthly_surplus: string;
