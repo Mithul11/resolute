@@ -12,15 +12,15 @@ Say what's on your mind. Get a plan whose first step takes 10 minutes or less.
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Built with Sarvam](https://img.shields.io/badge/Built%20with-Sarvam%20AI-EF7A3A)
 
-[Features](#features) | [How it works](#how-it-works) | [Quick start](#quick-start) | [Testing](#testing) | [Docs](#documentation) | [Contributing](#contributing)
+[**Try it live**](https://resolute-buddy.onrender.com) | [Features](#features) | [How it works](#how-it-works) | [Quick start](#quick-start) | [Testing](#testing) | [Docs](#documentation) | [Contributing](#contributing)
 
 </div>
 
 ![The Resolute home screen: a microphone, a box for typing, and a recorded example of a note becoming a plan](docs/images/home.png)
 
-> **Status:** built for the Sarvam Year-End Hackathon, December 2026. It has three screens: Home, Plan and Money.
+> **Try it live: https://resolute-buddy.onrender.com**, with no sign-up. The free server sleeps when nobody is using it, so the first visit can take about a minute.
 >
-> **Try it live: https://resolute-buddy.onrender.com** (no sign-up). It runs on a free server that sleeps when nobody is using it, so the first visit can take a minute. The demo video is coming soon.
+> Built for the Sarvam Year-End Hackathon, December 2026, in the **Stop Procrastinating** track.
 
 ## The problem
 
@@ -140,7 +140,7 @@ The [`Dockerfile`](Dockerfile) builds the frontend, and FastAPI serves it with t
 | `DATABASE_URL` | Postgres, so runs survive a restart. Use a direct connection, not a pooled one |
 | `SESSION_SECRET` | a long random text, used to hash network addresses for the daily limits |
 | `TRUST_PROXY` | `true` behind Render, so the limits count visitors and not the proxy |
-| `ORIGIN_SECRET` | a long random text, with the same value on Vercel, which adds it to every API request. Without it, everyone who comes through Vercel counts as one network |
+| `ORIGIN_SECRET` | a long random text. Optional: needed only if another host, such as Vercel, passes requests on and sends it in an `x-origin-secret` header. [`frontend/vercel.json`](frontend/vercel.json) doesn't send it yet, so everyone who comes through Vercel counts as one network |
 
 ## Testing
 
@@ -151,20 +151,22 @@ uv run pytest -q                          # no internet calls, no real database
 uv run python scripts/check_expected.py   # the sample money numbers still match
 ```
 
-On 29 December 2026, 872 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
+On 29 December 2026, 872 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task and money journeys were also run in a real browser on the live site, at phone, tablet and desktop sizes. A recorded voice clip, a task sheet, a web look-up, a CSV upload and the Listen button were checked there too.
 
 ## Privacy
 
 - We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded.
 - Task sheets are sent to Sarvam as uploaded.
-- Bank statements are never stored, and no transaction description, date or row is sent to a model.
+- Your bank statement file is never stored. Its transactions are saved with the run, with personal details removed. No transaction description, date or row is sent to a model.
 - API keys stay on the server.
 
 The full list of what is sent is in [Resolute in detail](docs/DETAILS.md#why-it-can-be-trusted).
 
 ## Known limits
 
-- The app isn't hosted yet, and it hasn't been tested on a real phone.
+- The live site has no database, so saved money plans are lost when the server restarts. It also has daily limits, to protect the API credits.
+- It has been tested at phone size in a browser, but not on a real phone.
+- If the price search fails, Resolute asks you for a price or carries on without one.
 - For looked-up notes, code checks links and numbers, not the meaning of a sentence. Open the page before you rely on it.
 - Bank statements must be CSV and cover a whole month. The layouts of HDFC, SBI, ICICI and Kotak were tested with made-up files, not real exports.
 - Many prices come from articles, not shops, and are labelled that way.
