@@ -176,3 +176,7 @@ The full list of what is sent is in [Resolute in detail](docs/DETAILS.md#why-it-
 ## Contributing
 
 Bug reports and small, tested changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the project's rules and how to send a change.
+
+## License
+
+[MIT](LICENSE)
