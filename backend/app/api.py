@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -210,7 +211,8 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
 
     @api.get("/api/health")
     async def health() -> dict:
-        return {"ok": True}
+        commit = os.environ.get("RENDER_GIT_COMMIT", "")  # Render sets it: which version is live
+        return {"ok": True, "version": commit[:7]} if commit else {"ok": True}
 
     @api.get("/api/sample")
     async def sample() -> dict:

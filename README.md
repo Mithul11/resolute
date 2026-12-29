@@ -151,7 +151,7 @@ uv run pytest -q                          # no internet calls, no real database
 uv run python scripts/check_expected.py   # the sample money numbers still match
 ```
 
-On 29 December 2026, 870 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
+On 29 December 2026, 872 tests passed and 2 were skipped. The skipped tests need a Postgres database in `TEST_DATABASE_URL`. The task, look-up and money journeys were also run in a real browser with live Sarvam calls, at phone and desktop sizes.
 
 ## Privacy
 

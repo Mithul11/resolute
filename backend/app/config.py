@@ -109,7 +109,10 @@ def load_settings(env_file: Path = ENV_FILE) -> Settings:
         if key in os.environ:
             # A host's form keeps whatever was pasted, and a key ending in a line break
             # can't be sent as a header.
-            data[field] = clean(os.environ[key].strip().removeprefix(f"{key}="))
+            value = clean(os.environ[key].rpartition(f"{key}=")[2])
+            if field.endswith("_api_key"):  # keys have no spaces: ignore a second pasted line
+                value = clean((value.split() or [""])[0])
+            data[field] = value
         elif key in file_values:
             data[field] = file_values[key]
     return Settings(**data)
