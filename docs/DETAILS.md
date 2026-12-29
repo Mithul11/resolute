@@ -1,0 +1,187 @@
+# Resolute in detail
+
+Real runs, how each feature works, how the app is checked, exactly what is sent to Sarvam, and known limits. Start with the [README](../README.md) for the short version.
+
+## A real money run
+
+```
+uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
+```
+
+Every number below was produced by our code from [`samples/statement.csv`](../samples/statement.csv), a sample statement with no real person's data. No number was written by a language model.
+
+**From the statement:** you earn ₹32,000 a month and spend ₹26,000, which leaves ₹6,000. Your biggest monthly expenses are Rent (₹10,000), Groceries (₹4,200) and Food delivery (₹4,000). Code also found two subscriptions you said you don't use: CINEBOX and GYMPASS (₹500 a month together).
+
+**Three futures for the ₹60,000 laptop:**
+
+| Future | Per month | Result |
+|---|---|---|
+| Change nothing | save ₹6,000 | goal reached in 10 months |
+| Cut spending (Food delivery ₹2,500 + the two subscriptions ₹500 = ₹3,000) | save ₹9,000 | goal reached in 7 months |
+| Buy now on EMI (16% a year, 12 months; the rate is an assumption you can change) | pay ₹5,443.85 | ₹65,326.22 in all, ₹5,326.22 of extra interest; fits within the ₹6,000 surplus |
+
+**Cost of waiting** (the cut-spending plan, run on 25 Dec 2026, so saving starts 1 Jan 2027; assumes nothing is saved while you wait):
+
+| Start | Goal reached | Avoidable spending while waiting |
+|---|---|---|
+| Now | July 2027 | none |
+| In 1 month | August 2027 | ₹3,000 |
+| In 3 months | October 2027 | ₹9,000 |
+| In 6 months | January 2028 | ₹18,000 |
+
+The same run also searched the web for current laptop prices from ₹30,000 to ₹72,000 (half the budget to 20% over it). Each price is labelled within or over budget and linked to the page it came from. Many prices come from articles, such as "best laptops under ₹60,000" lists, rather than shop pages. Code labels each of those "price listed in an article, confirm with the shop" and never calls them live prices. In this run all 8 prices shown came from articles. It then made a calendar file of 7 monthly ₹9,000 saving reminders, which is saved only after you say yes.
+
+## Break a tool
+
+Add `--break-search` and the price search is sent to an address that can't be reached, so you can watch the run recover:
+
+```
+uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS --break-search
+```
+
+Real output from that run on 25 Dec 2026, shortened (every line is copied as printed):
+
+```
+[task_started] {"task": "t2", "tool": "search_prices", "attempt": 1}
+[task_retry] {"task": "t2", "attempt": 1, "retry": 1, "wait_seconds": 2.0, "reason": "Couldn't reach the price search (ConnectError)."}
+[task_retry] {"task": "t2", "attempt": 1, "retry": 2, "wait_seconds": 4.0, "reason": "Couldn't reach the price search (ConnectError)."}
+[task_failed] {"task": "t2", "error": "Couldn't reach the price search (ConnectError). Still failing after 2 retries."}
+[recovery_chosen] {"task": "t2", "choice": "ask you for a price", "reason": "Couldn't reach the price search (ConnectError). Still failing after 2 retries."}
+
+The price search failed: Couldn't reach the price search (ConnectError). Still failing after 2 retries.
+The live price search failed. Type a price you found, or press Enter to continue without live prices.
+Price (or Enter to continue without): [continued_without_prices] {"task": "t2", "label": "no live prices: you chose to continue without them", "note": "you pressed Enter"}
+...
+Status: done
+...
+TEST: price search broken on purpose.
+Prices: no live prices: you chose to continue without them (you pressed Enter). The search failed: Couldn't reach the price search (ConnectError). Still failing after 2 retries.
+
+t1 analyze_spending: verified (attempt 1)
+t2 search_prices: no_live_prices (attempt 1)
+t3 compare_futures: verified (attempt 1)
+t4 create_reminders: verified (attempt 1)
+```
+
+The search is retried twice (after 2 s, then 4 s), then you are asked for a price. The run never pretends: the result says plainly that there are no live prices, and the other tasks are still verified.
+
+## Get it done: speak your mind, sort, plan, check in and task sheets
+
+All of this is on the Home and Plan screens, and in the web API (`docs/API.md`):
+
+1. **Speak your mind** (`POST /api/mind`).
+   - One recording (WAV or M4A, at most 28 seconds, measured by code first) or a typed note becomes a list of items for you to confirm or edit. Sarvam **Dictate** turns speech into the list; a typed note is split by Sarvam-105B.
+   - Code keeps a due phrase only if those exact words were said. If the list can't be split, the whole note becomes one item to edit.
+2. **Sort** (`POST /api/sort`).
+   - Sarvam **Prism** says how likely each item is to be a task, a money goal or just a thought. Code picks the most likely kind itself and accepts it only at 0.80 or more; below that, you choose.
+   - The whole sentence is sent as context: in a live test, "project report" alone scored 0.76, and with the sentence 0.97.
+3. **Task plan** (`POST /api/plan`).
+   - Sarvam-105B proposes 3 to 5 steps. Code checks them: the first takes 10 minutes or less, none takes over 60, and all fit before the due date.
+   - A rejected plan goes back once with code's reason. After two rejections, Token Factory (`deepseekv4.1-flash-1214`, thinking off) gets one try, then fixed steps are used.
+   - Code reads the due date from your words ("Friday", "in 3 days", "1 January 2027", Hindi and Tamil day words), and you confirm it. Code places the steps on days and can save them as a calendar file.
+
+4. **Check-in** (`POST /api/checkin`).
+   - **Done** moves you to the next step. That is code only, with no model call.
+   - **Stuck** gives one smaller step. You can say why (typed, or spoken and written down by **Saaras** for you to confirm). Sarvam-105B suggests the step, and code checks it: 5 minutes or less, shorter than the step you're stuck on, and no blaming words. A rejected step goes back once; after that, a fixed, kind step is used.
+
+5. **Task sheet** (`POST /api/tasksheet`).
+   - Upload an assignment sheet (PDF, JPEG or PNG; at most 5 MB and 10 pages). Sarvam **Document AI** fills three fields: the title, the due date exactly as printed, and the items the work must include. A value it can't find stays empty.
+   - Code reads the printed date (including day-first dates such as 01/01/2027) and checks that any printed weekday matches it. You confirm the title and the date, then make a plan from it. The required items go to Sarvam-105B with the task, so the steps can cover them.
+
+6. **Look it up** (`POST /api/research`).
+   - When a step is "look it up", a Sarvam **Managed Agent** can do it. It has web search and nothing else, makes at most 2 searches, and gets only the task and the step.
+   - Code checks each note before you see it. Its link must be a page the search returned, and every number in it must be in that page's search text. A note that fails is dropped.
+   - The session is deleted afterwards. One look-up a day for each visitor, and 10 for the whole app.
+   - **Tested live on 29 Dec 2026:** for a step about solar power in India, it made 2 searches and returned 4 notes with links in 16 seconds. All 4 passed code's checks.
+   - **Known limit:** code checks links and numbers, not the meaning of a sentence. Open the page before you rely on it.
+
+**Tested live on 26 Dec 2026:**
+- Spoken: "My project report is due Friday, and I also want a 60000 rupee laptop."
+- Dictate gave two items: "project report" (due "Friday") and "60000 rupee laptop".
+- Prism sorted them as a task (0.97) and a money goal (0.97).
+- **Plan:** code rejected the model's first plan, because its first step took 15 minutes. The retry passed with 4 steps (65 minutes, all today), and "Friday" was read as 1 January 2027.
+- **Check-in:** stuck on "Write the introduction" (25 minutes) because of a blank page, Sarvam-105B suggested "Write down three key points you already know about the project, then use them to draft one sentence for the introduction" (3 minutes). Code's checks passed it first time.
+- **Task sheet:** Document AI read a made-up one-page sheet in 2.6 seconds. It found the title "Project report on renewable energy", the due date as printed ("Friday, 1 January 2027") and all three required items (confidence 0.94 to 0.97). Code read the date as 1 January 2027. With the three required items sent too, Sarvam-105B's plan was rejected twice, because its first step took 15 minutes. Token Factory's rescue passed: 5 steps (115 minutes), with one each for the introduction, the five sources, and the summary with conclusion and references.
+- **Forced rescue:** a rescue forced for the demo gave 5 steps from Token Factory, all passing code's checks. The result says it was forced. The switch can only be set on the server, never by a request.
+
+**Your notes and privacy:** We remove UPI IDs and card, account and phone numbers from your notes. Names you type or say are sent to Sarvam, and voice clips are sent as recorded. Bank statements keep the stricter redaction described below.
+
+## Festivals and spending nudges
+
+Both are worked out by code alone, with no model. They run through the web API (`docs/API.md`) and are not yet on screen.
+
+- **Festival alert** (`POST /api/festivals/alerts`).
+  - You choose which festivals matter to you; none is assumed.
+  - For each chosen festival within 30 days, code finds that festival's last date in your statement and compares that month's spending with a usual month. With your goal's monthly saving, it says how much extra you can spend and still keep the goal on track.
+  - If the statement has no earlier date for the festival, it asks for your budget instead of guessing.
+  - Every date (New Year, Makar Sankranti/Pongal, Holi, Eid, Onam, Durga Puja, Diwali and Christmas, for 2026 and 2027) was checked against an official Government of India holiday list. The sources are in [docs/FESTIVALS.md](FESTIVALS.md).
+- **Spending nudge** (`POST /api/nudge`). When a category in your latest full month is 30% or more above your own usual month, it states the fact and one option, such as "You spent ₹2,800 on Food delivery in November 2026, 40% more than your usual ₹2,000. One option: set a ₹2,000 limit for Food delivery next month."
+
+**Tested on 26 Dec 2026** against the running app with made-up statements:
+- With the sample statement, New Year (6 days away) and Makar Sankranti (19 days away) were flagged. Neither is in the statement, so the app asked for a budget. With a saving of ₹1,500 a month, it said up to ₹4,500 extra keeps the goal on track.
+- The sample statement spends the same each month, so it gave no nudge. The test statement gave two: Food delivery (40% above usual) and Transport (30%).
+
+## How we use Sarvam
+
+**Working today:**
+- **Sarvam-105B** (`sarvam-105b`, chat completions with strict JSON schemas). It does these jobs:
+  1. understands the goal and picks out the words where you state a price;
+  2. proposes a plan made of our tools;
+  3. points to product names and prices in web page text;
+  4. words the final summary;
+  5. splits a typed note into items, proposes the steps of a task plan, and offers one smaller step when you're stuck.
+
+  Code checks every reply before it is used.
+
+- **Saaras** (`saaras:v4`, speech to text, language detected automatically): say your goal aloud. Code measures the recording first (at most 28 seconds) and shows you what it heard; nothing starts until you press Enter or type a correction. At a check-in, it writes down why you're stuck, for you to confirm.
+- **Mayura** (`mayura:v1`; `sarvam-translate:v1` for longer text, or for one more try when a translation fails the check): translates the summary into Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Telugu. It translates the text while every number is still a placeholder. Code then checks that each placeholder is still there exactly once and that no digit was added, and only then fills in the numbers. A failed check shows the English summary and says why.
+- **Bulbul** (`bulbul:v3`, speaker `priya`): reads the summary aloud as an MP3 in the goal's language.
+- **Dictate** (`POST /v2/dictate` with `output_rules`): turns one recording of what's on your mind into a list of items.
+- **Prism** (Decisions API, `sarvam-prism`): gives the probability that each item is a task, a money goal or a thought.
+- **Token Factory** (`deepseekv4.1-flash-1214`, `reasoning_effort: "none"`): rescues a task plan after Sarvam-105B's plan is rejected twice.
+- **Managed Agents** (`sarvam-managed-agents` 0.2.0): does one "look it up" step with web search only, and answers in a fixed JSON shape that code checks.
+- **Document AI** (`/doc-ai/v1/job/extract`, then the job's status and results): reads a task sheet into a fixed schema of title, due date as printed and required items. Bank statements are never sent to it.
+
+## Why it can be trusted
+
+- **Code does all the maths.** Spending totals, the three futures, the EMI and the cost of waiting are calculated in Python with exact decimals. The model never calculates.
+- **Code decides when a task is done.** Each task is "verified" only when its check passes. The checks use a different method from the calculation: for example, they simulate the savings and the EMI month by month, and read the calendar file back. A model saying "done" counts for nothing.
+- **The model can't put a number on screen.** The summary is written with placeholders such as `{monthly_surplus}` that code fills in. A reply containing any digit, or one that re-ranks your expenses, is rejected. Code sends the exact reason back once; if the second reply is also rejected, a fixed template is used instead. In 10 live tries of the sample summary, 7 passed first time, 3 passed on the retry and none needed the template.
+- **The model points, code reads.** For prices, the model only says where a name and price appear in a web page. Code reads the price itself, checks that the name and price are really on that page, and drops anything it can't confirm.
+- **Plans are checked.** A plan with unknown tools, a loop or the wrong number of tasks is sent back once. If it fails again, code uses a fixed safe plan. Each task is retried at most twice, and a run is capped at 25 steps.
+- **Nothing happens without your yes.** You approve the plan before anything runs, and the calendar file is saved only if you approve it. Resolute never sends email, pays or buys.
+
+**Exactly what is sent to the model:**
+1. Your goal, as you typed it.
+2. The goal in structured form: title, type, language, item and the words where you stated a price. Also yes/no flags (statement attached, price known) and our list of tools.
+3. The item name (for example "laptop") and short pieces of web pages returned by the Tavily price search.
+4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
+
+5. For notes: to Dictate, your recording as recorded; to Sarvam-105B and Prism, the text of your notes with UPI IDs and card, account and phone numbers removed (names are not removed); for a task plan, the task, any required items from a task sheet, and the time code worked out is available; for a check-in, the task, the step you're stuck on and your reason.
+   For a look-up, the Managed Agent gets the task and that one step, with the same numbers removed.
+6. To Saaras: your voice recording, only if you speak your goal or why you're stuck. To Document AI: the task sheet you upload, as it is, under the name `sheet.pdf` (or `.jpg`/`.png`), never your own file name. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
+
+**Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.
+
+## Languages
+
+Resolute supports English and the 10 Indian languages that Sarvam's speech and translation models cover: Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
+
+| | Hindi, Tamil | Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Telugu | English |
+|---|---|---|---|
+| Speak your goal (Saaras) | ✓ | ✓ | ✓ |
+| Price read from your words, by code | ✓ | ✓ | ✓ |
+| Summary | Fixed sentences written and approved by a person. No model and no machine translation. Every category name and month word is in Hindi or Tamil | Model writes it in English, Mayura translates it, code checks it. Shown with the label **"Machine translated"** and the English beside it | Model writes it, code checks it |
+| Summary read aloud (Bulbul) | ✓ | ✓ | ✓ |
+
+**Tested live on 25 Dec 2026** (`scripts/languages_live.py`): for each of the 10 languages, Bulbul spoke a goal for a ₹60,000 laptop, Saaras heard it, the goal was understood and code read the price as ₹60,000. Saaras detected the right language every time.
+- Hindi and Tamil gave exactly the approved sentences.
+- All eight machine-translated languages passed the translation check.
+- Malayalam needed a fix: `mayura:v1` dropped the EMI tenure from one long sentence in 3 of 3 tries. Now, when a translation fails the check, code tries `sarvam-translate:v1` once with the same check. After the fix, Malayalam passed 3 of 3.
+- **Known limits:**
+  - In the eight machine-translated languages, category names and "N months" stay in English, because code fills them in after translating.
+  - Machine translation can shift the meaning of a sentence. This is why the English is always shown beside it.
+- The model sometimes names Odia `or-IN`; code maps it to Sarvam's `od-IN`.
+
+Reading the price is covered by automated tests in all 10 languages, plus romanised forms such as "60 hazar", "1.2 lakh" and "2 karod".
+
