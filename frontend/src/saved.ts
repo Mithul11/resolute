@@ -1,6 +1,6 @@
 // The current plan and the last money run, kept in this browser only, so a reload or a
 // closed tab doesn't lose them. Nothing here is sent anywhere. "Forget this plan" removes it.
-import type { Kind, PlanRequest, PlanResult } from "./api";
+import type { Kind, PlanRequest, PlanResult, Research } from "./api";
 import type { Run } from "./run";
 
 export interface Row { id: string; text: string; due_words: string | null; kind: Kind | null; sure: number | null }
@@ -15,6 +15,7 @@ export interface PlanState {
   approved: boolean;
   current: number | null;
   finished: string[]; // keys of the tasks whose steps are all done
+  found?: Record<string, Research>; // what the look-up found, by step text
 }
 interface Saved { version: 1; run: Run; state: PlanState | null }
 

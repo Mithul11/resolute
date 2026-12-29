@@ -22,7 +22,7 @@ Real responses for every route below are in `frontend/src/samples/` (recorded on
 
 The Home screen shows `notes_privacy` as it is, next to the microphone and the text box.
 
-Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today `research`, `voice_agent` and `explainer` are always false.
+Feature names: `speak`, `sort`, `task_plan`, `money`, `check_in`, `task_sheet`, `research`, `voice_agent`, `festival`, `nudge`, `explainer`. Hide anything that is `false`. Today `voice_agent` and `explainer` are always false.
 
 ## Speak your mind
 
@@ -101,7 +101,7 @@ Response (the full one is in `samples/plan.json`):
 - **`how`:** `model` (passed first time), `retry` (passed after code's reason), `rescue` (Token Factory, after two rejections) or `template` (fixed steps). Show it honestly. When `forced` is true, say the rescue was forced for the demo.
 - **`confirm_due_date`:** true means code read the date from the user's words (or found none), so ask the user to confirm or pick one. Then call again with `due_date`.
 - **`fits`:** null when there is no due date; false comes with a `note`.
-- **Step `type`:** `you_do_it`, `research` (later: "Do this for me") or `reminder`.
+- **Step `type`:** `you_do_it`, `research` (offer "Look it up for me", below) or `reminder`.
 - The user approves the plan before anything runs.
 - A due date in the past gets 400. Counted against the daily limit ("plan").
 
@@ -134,6 +134,19 @@ Request (send the plan's steps as `/api/plan` returned them; `current` is the st
 - `current` past the last step gets 400.
 
 `POST /api/checkin/hear` with form field `audio` (WAV or M4A, 28 s or less) → `{"heard": "...", "language": "hi-IN", "confirm": true}`. Saaras writes down why they are stuck. Show it in an editable box; the user confirms it, then send it as `reason`. A failed hearing gets 422 "Try again, or type it." Counted with check-ins. The recording is not kept.
+
+## Look it up
+
+`POST /api/research` with `{"task": "...", "step": "..."}` (200 characters each) does one `research` step with a Sarvam Managed Agent. It takes about 15 seconds.
+
+```json
+{"notes": [{"text": "...", "url": "https://...", "site": "ddnews.gov.in", "title": "..."}],
+ "dropped": 0, "searches": ["India installed solar power capacity MW 2026 MNRE"]}
+```
+
+- Code keeps a note only when its link is a page the search returned and every number in it is in that page's search text. `dropped` counts the rest.
+- When the look-up fails, or no note passes, it gets 502 with a message to show.
+- It has its own daily limits: 1 per visitor, 3 per network and 10 for the whole app.
 
 ## Task sheet
 

@@ -18,6 +18,7 @@ import uvicorn
 from app.api import create_app
 from app.config import load_settings
 from app.persistence import open_persistence, run_async
+from app.research import Researcher
 from app.sarvam import SarvamClient
 from app.search import TavilyClient
 from app.web import DIST
@@ -31,7 +32,8 @@ async def serve(host: str, port: int) -> None:
             print("No DATABASE_URL: runs are kept in memory and are lost when the server stops.")
         async with SarvamClient(settings) as llm:
             app = create_app(settings=settings, store=store, saver=saver, llm=llm,
-                             search=TavilyClient(settings), web=DIST)
+                             search=TavilyClient(settings), web=DIST,
+                             researcher=Researcher(settings))
             config = uvicorn.Config(app, host=host, port=port, log_level="info",
                                     proxy_headers=settings.trust_proxy, access_log=False)
             await uvicorn.Server(config).serve()

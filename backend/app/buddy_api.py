@@ -22,6 +22,7 @@ from app.duedate import read_due
 from app.features import features
 from app.limits import IST, Limits, network_key
 from app.mind import MAX_TEXT, NOTES_PRIVACY, MindError, from_text, from_voice
+from app.research import ResearchError
 from app.saaras import MAX_BYTES, VoiceError, transcribe
 from app.sarvam import SarvamError
 from app.sort import MAX_ITEMS, sort_items
@@ -78,21 +79,38 @@ class CheckinRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=MAX_REASON)  # typed, or heard and confirmed
 
 
+class ResearchRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=200)
+    step: str = Field(min_length=1, max_length=200)
+
+
 def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
                  visitor: Callable[[Request, Response], str], address: Callable[[Request], str],
-                 secret: str, now: Callable[[], datetime] | None = None) -> APIRouter:
+                 secret: str, now: Callable[[], datetime] | None = None,
+                 researcher: Any = None) -> APIRouter:
     clock = now or (lambda: datetime.now(UTC))
     counts = {scope: Limits(engine, visitor=settings.visitor_daily_limit, network=settings.network_daily_limit,
                             app=settings.app_daily_limit, now=clock, scope=scope, what=what)
               for scope, what in (("speak", "recordings or notes"), ("sort", "sorts"), ("plan", "plans"),
                                        ("checkin", "check-ins"), ("tasksheet", "task sheets"))}
+    counts["research"] = Limits(engine, visitor=settings.research_visitor_daily_limit,
+                                network=settings.research_network_daily_limit,
+                                app=settings.research_app_daily_limit, now=clock,
+                                scope="research", what="look-ups")
+    if settings.research_visitor_daily_limit == 1:
+        counts["research"].messages["visitor"] = ("You've used today's look-up. You can do another after "
+                                                  "midnight India time.")
     router = APIRouter()
+
+    def available() -> dict[str, bool]:
+        on = features(settings)
+        return {**on, "research": on["research"] and researcher is not None}
 
     def today() -> date:
         return clock().astimezone(IST).date()
 
     def require(name: str) -> None:
-        if not features(settings).get(name):
+        if not available().get(name):
             raise HTTPException(503, "This feature is turned off.")
 
     def count(scope: str, request: Request, response: Response) -> JSONResponse | None:
@@ -101,7 +119,7 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
 
     @router.get("/api/features")
     async def get_features() -> dict:
-        return {"features": features(settings), "prism_threshold": settings.prism_threshold,
+        return {"features": available(), "prism_threshold": settings.prism_threshold,
                 "notes_privacy": NOTES_PRIVACY}  # the Home screen shows this text as it is
 
     @router.post("/api/mind")
@@ -204,6 +222,18 @@ def buddy_router(*, settings: Settings, engine: Engine, llm: Any,
         finally:
             del data  # the recording is not kept
         return {"heard": heard.text[:MAX_REASON], "language": heard.language_code, "confirm": True}
+
+    @router.post("/api/research")
+    async def research(body: ResearchRequest, request: Request, response: Response):
+        """A Managed Agent does one "look it up" step; code checks each note's link and numbers."""
+        require("research")
+        if refused := count("research", request, response):
+            return refused
+        try:
+            result = await researcher.look_up(body.task, body.step)
+        except ResearchError as exc:
+            raise HTTPException(502, str(exc)) from None
+        return result.to_dict()
 
     @router.post("/api/tasksheet")
     async def tasksheet(request: Request, response: Response, file: UploadFile = File(...)):

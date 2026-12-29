@@ -61,7 +61,7 @@ class Settings(BaseModel):
     feature_festival: bool = True
     feature_nudge: bool = True
     feature_task_sheet: bool = True
-    feature_research: bool = False  # Managed Agents: off until its cost is known
+    feature_research: bool = True  # Managed Agents, with its own small daily limits
     feature_voice_agent: bool = False  # also needs the three voice ids below
 
     # sort (Prism): an item is sorted only when its chosen option has this probability or more
@@ -72,7 +72,7 @@ class Settings(BaseModel):
     force_rescue: bool = False  # read from the environment only; no request can turn it on
     plan_minutes_per_day: int = Field(default=120, ge=60)  # a step can be 60 minutes
 
-    # research step (Managed Agents): its own daily limits
+    # look it up (Managed Agents): its own daily limits, because one look-up uses many tokens
     research_visitor_daily_limit: int = Field(default=1, ge=0)
     research_network_daily_limit: int = Field(default=3, ge=0)
     research_app_daily_limit: int = Field(default=10, ge=0)

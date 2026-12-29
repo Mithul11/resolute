@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, type Features, type Kind, type PlanResult } from "../api";
+import { api, ApiError, type Features, type Kind, type PlanResult, type Research } from "../api";
 import { BuiltWith } from "../components/BuiltWith";
 import { CheckIn } from "../components/CheckIn";
 import { ConfirmCard } from "../components/ConfirmCard";
+import { LookItUp } from "../components/LookItUp";
 import { Page, Problem, Steps } from "../components/Shell";
 import { StepsCard } from "../components/StepsCard";
 import type { Run } from "../run";
@@ -50,12 +51,13 @@ export function Plan(props: {
   const [approved, setApproved] = useState(kept?.approved ?? false);
   const [current, setCurrent] = useState<number | null>(kept?.current ?? null);
   const [finished, setFinished] = useState<string[]>(kept?.finished ?? []);
+  const [found, setFound] = useState<Record<string, Research>>(kept?.found ?? {}); // by step text
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!props.sample) savePlan(run, { rows, title, due, confirmed, target, plan, approved, current, finished });
-  }, [props.sample, run, rows, title, due, confirmed, target, plan, approved, current, finished]);
+    if (!props.sample) savePlan(run, { rows, title, due, confirmed, target, plan, approved, current, finished, found });
+  }, [props.sample, run, rows, title, due, confirmed, target, plan, approved, current, finished, found]);
 
   const moveTo = (next: number | null) => {
     setCurrent(next);
@@ -106,6 +108,10 @@ export function Plan(props: {
 
   const working = plan !== null && approved && current !== null;
   const others = targets.filter((t) => t.key !== target?.key && !finished.includes(t.key));
+  // A "look it up" step can be done by a Sarvam agent, once per step.
+  const here = working ? plan.steps.find((s) => s.n === current) : undefined;
+  const canLook = here?.type === "research" && !found[here.text] && !props.sample && on("research") ? here : null;
+  const notes = (plan?.steps ?? []).filter((s) => found[s.text]).map((s) => ({ step: s.text, result: found[s.text] }));
   const canSwitch = !working && others.length > 0;
 
   const choices = (
@@ -240,9 +246,13 @@ export function Plan(props: {
       {plan && target && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_1fr]">
           {working && on("check_in") && (
-            <div className="lg:col-start-2">
+            <div className="space-y-6 lg:col-start-2">
               <CheckIn key={current} task={plan.task} steps={plan.steps} current={current} sample={props.sample}
                 onCurrent={moveTo} onUse={props.onUse} />
+              {(canLook || notes.length > 0) && (
+                <LookItUp key={`look-${current}`} task={plan.task} step={canLook} found={notes}
+                  onFound={(step, result) => { setFound((all) => ({ ...all, [step.text]: result })); props.onUse("Managed Agents"); }} />
+              )}
             </div>
           )}
           {approved && current === null && (

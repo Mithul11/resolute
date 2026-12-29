@@ -33,12 +33,12 @@ async def no_sleep(_):
 class Api:
     """A test client that keeps every response body, to prove no key ever leaves."""
 
-    def __init__(self, store, saver=None, fake=None, **limits):
+    def __init__(self, store, saver=None, fake=None, researcher=None, **limits):
         self.saver = saver or InMemorySaver()
         self.fake = fake or sarvam()
         app = create_app(settings=settings(**limits), store=store, saver=self.saver,
                          llm=self.fake.client(), search=FakeTavily().client(), sleep=no_sleep,
-                         now=lambda: NOW)
+                         now=lambda: NOW, researcher=researcher)
         self.client = TestClient(app)
         self.bodies: list[bytes] = []
 

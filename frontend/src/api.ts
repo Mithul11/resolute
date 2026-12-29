@@ -62,6 +62,12 @@ export type CheckinResult =
   | { status: "done"; all_done: boolean; next: (PlanStep & { n: number }) | null }
   | { status: "stuck"; current: number; step: SmallStep; how: "model" | "retry" | "template" };
 
+export interface Research {
+  notes: { text: string; url: string; site: string; title: string }[];
+  dropped: number;
+  searches: string[];
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -133,6 +139,7 @@ export const api = {
       task, current, status, reason: reason || null,
       steps: steps.map(({ text, minutes }) => ({ text, minutes })),
     })),
+  research: (task: string, step: string) => call<Research>("/api/research", json({ task, step })),
   hear: (wav: Blob) =>
     call<{ heard: string; language: string | null }>("/api/checkin/hear", form({ audio: wav }, "stuck.wav")),
   calendar: (task: string, steps: PlanStep[], due: string | null) =>

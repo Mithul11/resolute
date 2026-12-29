@@ -126,7 +126,7 @@ async def _read_upload(file: UploadFile) -> bytes:
 def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search: Any,
                sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
                now: Callable[[], datetime] | None = None, resume: bool = True,
-               web: Path | None = None) -> FastAPI:
+               web: Path | None = None, researcher: Any = None) -> FastAPI:
     runs = Runs(store, settings.max_parallel_runs)
     limits = Limits(store.engine, visitor=settings.visitor_daily_limit,
                     network=settings.network_daily_limit, app=settings.app_daily_limit,
@@ -186,7 +186,7 @@ def create_app(*, settings: Settings, store: Store, saver: Any, llm: Any, search
         return goal
 
     api.include_router(buddy_router(settings=settings, engine=store.engine, llm=llm, visitor=visitor,
-                                    address=address, secret=secret, now=now))
+                                    address=address, secret=secret, now=now, researcher=researcher))
     api.include_router(alerts_router(settings=settings, read_upload=_read_upload, sample=SAMPLE, now=now))
 
     async def saved_state(gid: str) -> dict:

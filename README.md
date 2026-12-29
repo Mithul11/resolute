@@ -1,15 +1,29 @@
 # Resolute
 
-Resolute takes a money goal in your own words, such as "I want a ₹60,000 laptop", plus your bank statement, and turns it into a plan in which every number is worked out and checked by code.
+**A buddy that beats procrastination.** Say what's on your mind. Resolute turns it into a list, then a plan whose first step takes 10 minutes or less, and stays with you while you do it. If the thing you're putting off costs money, it works out when you can afford it.
 
-> **Status:** Resolute runs today as a web app with three screens (Home, Plan and Money), and from the command line. You can speak your goal in 10 Indian languages or English, and hear the result read back. In the web app you can also say what's on your mind, have it sorted into tasks and money goals, and get a small-steps plan for a task. The live link and demo video are coming soon.
+> **Status:** Resolute runs today as a web app with three screens (Home, Plan and Money), and from the command line. It isn't hosted yet: the live link and demo video are coming soon.
 
 ## The problem
 
-People know what they want to buy, but not what it really costs them each month, or what putting it off costs.
-Ask a chatbot and it will happily calculate for you, but language models invent and miscalculate numbers, and with your money that is not acceptable.
+People put things off because the first step is too big, unclear or boring. A to-do app records the task and then goes quiet. A chatbot will write a plan, but it won't check that the plan fits your time, and it can invent numbers.
 
-## A real sample run
+Resolute makes the first step small, checks every plan with code, and gives you a smaller step when you're stuck.
+
+## What it does
+
+| You | Resolute | Sarvam product |
+|---|---|---|
+| Say or type everything on your mind | makes a list you confirm | Dictate, Sarvam-105B |
+| | sorts it into tasks, money goals and thoughts | Prism |
+| Add an assignment sheet | reads the title, due date and required items | Document AI |
+| Pick a task | makes 3 to 5 steps, the first one 10 minutes or less | Sarvam-105B, with Token Factory as the rescue |
+| Reach a "look it up" step | searches the web and brings back short notes with links | Managed Agents |
+| Tap "I'm stuck", and type or say why | gives one step of 5 minutes or less | Sarvam-105B, Saaras |
+| Pick a money goal | compares three futures and finds prices | Sarvam-105B |
+| Tap "Listen" | reads the result aloud | Bulbul, with Mayura for translation |
+
+## A real money run
 
 ```
 uv run python -m app.cli "I want a ₹60,000 laptop" ../samples/statement.csv --cut "Food delivery=2500" --unused CINEBOX,GYMPASS
@@ -86,7 +100,7 @@ The search is retried twice (after 2 s, then 4 s), then you are asked for a pric
 
 ## Get it done: speak your mind, sort, plan, check in and task sheets
 
-Through the web API (`docs/API.md`), not yet on screen:
+All of this is on the Home and Plan screens, and in the web API (`docs/API.md`):
 
 1. **Speak your mind** (`POST /api/mind`).
    - One recording (WAV or M4A, at most 28 seconds, measured by code first) or a typed note becomes a list of items for you to confirm or edit. Sarvam **Dictate** turns speech into the list; a typed note is split by Sarvam-105B.
@@ -106,6 +120,13 @@ Through the web API (`docs/API.md`), not yet on screen:
 5. **Task sheet** (`POST /api/tasksheet`).
    - Upload an assignment sheet (PDF, JPEG or PNG; at most 5 MB and 10 pages). Sarvam **Document AI** fills three fields: the title, the due date exactly as printed, and the items the work must include. A value it can't find stays empty.
    - Code reads the printed date (including day-first dates such as 01/01/2027) and checks that any printed weekday matches it. You confirm the title and the date, then make a plan from it. The required items go to Sarvam-105B with the task, so the steps can cover them.
+
+6. **Look it up** (`POST /api/research`).
+   - When a step is "look it up", a Sarvam **Managed Agent** can do it. It has web search and nothing else, makes at most 2 searches, and gets only the task and the step.
+   - Code checks each note before you see it. Its link must be a page the search returned, and every number in it must be in that page's search text. A note that fails is dropped.
+   - The session is deleted afterwards. One look-up a day for each visitor, and 10 for the whole app.
+   - **Tested live on 29 Dec 2026:** for a step about solar power in India, it made 2 searches and returned 4 notes with links in 16 seconds. All 4 passed code's checks.
+   - **Known limit:** code checks links and numbers, not the meaning of a sentence. Open the page before you rely on it.
 
 **Tested live on 26 Dec 2026:**
 - Spoken: "My project report is due Friday, and I also want a 60000 rupee laptop."
@@ -151,6 +172,7 @@ Both are worked out by code alone, with no model. They run through the web API (
 - **Dictate** (`POST /v2/dictate` with `output_rules`): turns one recording of what's on your mind into a list of items.
 - **Prism** (Decisions API, `sarvam-prism`): gives the probability that each item is a task, a money goal or a thought.
 - **Token Factory** (`deepseekv4.1-flash-1214`, `reasoning_effort: "none"`): rescues a task plan after Sarvam-105B's plan is rejected twice.
+- **Managed Agents** (`sarvam-managed-agents` 0.2.0): does one "look it up" step with web search only, and answers in a fixed JSON shape that code checks.
 - **Document AI** (`/doc-ai/v1/job/extract`, then the job's status and results): reads a task sheet into a fixed schema of title, due date as printed and required items. Bank statements are never sent to it.
 
 ## Why it can be trusted
@@ -169,6 +191,7 @@ Both are worked out by code alone, with no model. They run through the web API (
 4. For the summary, finished values only: monthly income, spending and surplus; your top three spending categories with their amounts; the names of subscriptions our rules recognised (such as CINEBOX); the goal's price; and the three futures.
 
 5. For notes: to Dictate, your recording as recorded; to Sarvam-105B and Prism, the text of your notes with UPI IDs and card, account and phone numbers removed (names are not removed); for a task plan, the task, any required items from a task sheet, and the time code worked out is available; for a check-in, the task, the step you're stuck on and your reason.
+   For a look-up, the Managed Agent gets the task and that one step, with the same numbers removed.
 6. To Saaras: your voice recording, only if you speak your goal or why you're stuck. To Document AI: the task sheet you upload, as it is, under the name `sheet.pdf` (or `.jpg`/`.png`), never your own file name. To Mayura: the English summary with every number still a placeholder. To Bulbul: the finished summary, to be read aloud.
 
 **Never sent:** any transaction description, date, balance or row of your statement. Names, UPI IDs and card, account and phone numbers are removed from the statement as it is read, and the raw file is never stored. The price-search query is built by code from the item and your price only.
@@ -296,6 +319,7 @@ resolute/                      the project (git repository)
     │   ├── duedate.py         reads a due date from your words
     │   ├── taskplan.py        3 to 5 checked steps, rescue, template and calendar file
     │   ├── checkin.py         done gives the next step; stuck gives a checked step of 5 minutes or less
+    │   ├── research.py        Managed Agent looks a step up; code checks each link and number
     │   ├── tasksheet.py       Document AI reads a task sheet; code reads the printed date
     │   ├── festivals.py       festival alert: dates from official lists, compared with your usual month
     │   ├── nudge.py           a category 30% or more above your usual month: the fact and one option
